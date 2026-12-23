@@ -172,6 +172,16 @@ local function vehicleFast(veh)
 end
 
 -- ---------- loops ----------
+-- The compass follows your camera closely. Nothing is sent while you look the same way.
+CreateThread(function()
+    while true do
+        if H.ui and H.carVisible() then
+            H.push('look', { heading = floor((360.0 - GetGameplayCamRot(0).z) % 360.0 * 10) / 10 })
+            Wait(15)
+        else Wait(300) end
+    end
+end)
+
 CreateThread(function()
     local was = 0
     while true do
@@ -179,7 +189,7 @@ CreateThread(function()
             local veh = GetVehiclePedIsIn(PlayerPedId(), false)
             if veh ~= was then if was ~= 0 then flush(was) end was = veh if veh ~= 0 and Config.mileage and NetworkGetEntityIsNetworked(veh) then TriggerServerEvent('blaze_hud:miles', VehToNet(veh)) end end
             if veh ~= 0 then vehicleFast(veh) else H.push('drive', { on = false }) end
-            H.push('look', { heading = floor((360.0 - GetGameplayCamRot(0).z) % 360.0), talk = radio and 'radio' or MumbleIsPlayerTalking(PlayerId()) and 'talk' or '' })
+            H.push('look', { talk = radio and 'radio' or MumbleIsPlayerTalking(PlayerId()) and 'talk' or '' })
             Wait(veh ~= 0 and 60 or 100)
         end
     end

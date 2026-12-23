@@ -1,5 +1,7 @@
 -- The minimap: a clean square, put exactly under the frame the HUD draws.
--- Numbers are parts of the screen (0.0 to 1.0). At normal size the game draws the square 13.9% wide and 20% high on a 16:9 screen.
+-- Numbers are parts of the screen (0.0 to 1.0). At normal size the frame is 13.9% wide and 20% high on a 16:9 screen.
+-- The game paints the map over a bigger area (26.5% x 29.5%) and stretches web/mask.png over it: the white square in that
+-- picture sits exactly where the frame is, the rest is see-through.
 local W, HIGH, LEFT, BOTTOM = 0.139, 0.20, 0.010, 0.0575
 local rect, masked, waiting
 
@@ -24,11 +26,11 @@ local function apply(r)
     local safe = (1.0 - GetSafeZoneSize()) * 0.5
     local k = r.high / HIGH
     local kw = r.wide and r.wide / (W * wide) or k
-    local x = (r.left - safe) / wide - LEFT
-    local y = -(r.bottom - safe - BOTTOM)                      -- up is minus
+    local x = (r.left - safe) / wide - LEFT * kw
+    local y = -(r.bottom - safe - BOTTOM * k)                      -- up is minus
     SetMinimapClipType(0)
-    SetMinimapComponentPosition('minimap', 'L', 'B', x - 0.010 * kw, y - 0.040 * k, 0.154 * kw, 0.200 * k)
-    SetMinimapComponentPosition('minimap_mask', 'L', 'B', x, y, 0.128 * kw, 0.200 * k)
+    SetMinimapComponentPosition('minimap', 'L', 'B', x + 0.0025 * kw, y - 0.0575 * k, 0.154 * kw, 0.200 * k) -- you, and the blips on the edge
+    SetMinimapComponentPosition('minimap_mask', 'L', 'B', x - 0.035 * kw, y + 0.005 * k, 0.265 * kw, 0.295 * k)
     SetMinimapComponentPosition('minimap_blur', 'L', 'B', x - 0.035 * kw, y + 0.005 * k, 0.265 * kw, 0.295 * k)
     SetBigmapActive(true, false)                               -- the game only looks at the new numbers after this
     Wait(50)

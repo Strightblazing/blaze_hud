@@ -64,7 +64,7 @@ button,select,input{font:inherit;color:inherit}
 #voice.radio{color:#5aa2ff}#voice.radio u.on{background:#5aa2ff}
 #compass{left:0;right:0;margin:auto;top:.5vh;width:calc(56*var(--u));height:calc(4.6*var(--u));font-size:calc(1.6*var(--u))}
 #tape{position:absolute;inset:0;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 22% 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22% 78%,transparent)}
-#strip{position:absolute;left:50%;top:0;height:100%}
+#strip{will-change:transform;position:absolute;left:50%;top:0;height:100%}
 #strip span{position:absolute;top:.35em;transform:translateX(-50%);color:#dfe4e8}
 #strip span::before{content:"";display:block;width:1px;height:.35em;margin:0 auto .1em;background:currentColor}
 #strip span.m{font-weight:600;color:#fff;font-size:1.2em;top:.18em}

@@ -116,14 +116,16 @@ function draw() {
 let queued = false; const soon = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } };
 
 /* ---------- the needle and the numbers glide between updates ---------- */
-const now = { speed: 0, rpm: 0, head: 0 }; let run = 0;
+const now = { speed: 0, rpm: 0, head: 0 }; let run = 0, before = 0;
 const nums = [...$('car').querySelectorAll('.num')], gears = [...$('car').querySelectorAll('.gear')], lines = [...$('car').querySelectorAll('.rpm i')], sweep = $('car').querySelector('.sweep'), roll = document.querySelector('.tape div');
 function strip() { if (tapeFor === P.unit) return; tapeFor = P.unit; const kmh = P.unit !== 'mph', step = kmh ? 10 : 5; let h = ''; for (let v = 0; v <= (kmh ? 480 : 300); v += step) { const m = v % (kmh ? 40 : 20) === 0, x = v * (kmh ? .15 : .24); h += `<span class="${m ? 'm' : ''}" style="left:${x}em"></span>` + (m ? `<b style="left:${x}em">${v}</b>` : ''); } roll.innerHTML = h; }
-function frame() {
+function frame(at) {
+  const ms = Math.min(50, Math.max(4, at - before)); before = at; // by time, so it moves the same at any FPS
+  const slow = 1 - Math.exp(-ms / 50), quick = 1 - Math.exp(-ms / 35);
   run = 0; let busy = false;
-  const glide = (k, to, near) => { const d = to - now[k]; if (Math.abs(d) < near) now[k] = to; else { now[k] += d * .28; busy = true; } };
+  const glide = (k, to, near) => { const d = to - now[k]; if (Math.abs(d) < near) now[k] = to; else { now[k] += d * slow; busy = true; } };
   let to = S.heading || 0; const turn = ((to - now.head) % 360 + 540) % 360 - 180;
-  if (Math.abs(turn) < .15) now.head = to; else { now.head = (now.head + turn * .3 + 360) % 360; busy = true; }
+  if (Math.abs(turn) < .03) now.head = to; else { now.head = (now.head + turn * quick + 360) % 360; busy = true; }
   $('strip').style.transform = `translateX(${-now.head * .2}em)`;
   if (S.drive || edit) {
     glide('speed', S.speed || 0, .05); glide('rpm', S.rpm || 0, .004); strip();

@@ -97,7 +97,11 @@ c.natives.IsPauseMenuActive = true c.run(300) ok(not screen.show.hud and not scr
 c.cmds.togglehud() c.run(300) ok(not screen.show.hud and c.kvp.off == '1', '/togglehud') c.cmds.togglehud()
 c.nui.save({ map = 'car' }, function() end) c.veh = 0 c.run(300) ok(not screen.show.map, 'map only in a vehicle') c.veh = 5 c.run(300) ok(screen.show.map, 'and there it is')
 c.nui.map({ left = 0.010, bottom = 0.0575, wide = 0.139, high = 0.2 }, function() end) c.run(600)
-local m = c.map.minimap_mask ok(math.abs(m[1]) < 1e-6 and math.abs(m[2]) < 1e-6 and math.abs(m[3] - 0.128) < 1e-6 and c.bigmap == 2, 'map at normal size')
+-- where the white square of mask.png ends up on the screen: it has to be exactly the frame
+local function square() local m = c.map.minimap_blur local top = 1 + m[2] - m[4] return m[1] + m[3] * 0.045 / 0.265, 1 - (top + m[4] * 0.2325 / 0.295), m[3] * 0.139 / 0.265, m[4] * 0.2 / 0.295 end
+local function fits(l, b, w, h) local a, d, e2, g = square() return math.abs(a - l) + math.abs(d - b) + math.abs(e2 - w) + math.abs(g - h) < 1e-6 end
+ok(fits(0.010, 0.0575, 0.139, 0.2) and c.bigmap == 2, 'map at normal size')
+c.nui.map({ left = 0.3, bottom = 0.4, wide = 0.139 * 1.4, high = 0.2 * 1.4 }, function() end) c.run(600) ok(fits(0.3, 0.4, 0.139 * 1.4, 0.2 * 1.4), 'moved and bigger: still in the frame')
 c.res.element_hud = 'started' e.TriggerEvent('onClientResourceStart', 'element_hud') c.run(300) ok(not screen.show.hud and screen.show.notes, 'steps aside for another HUD')
 local maps = c.bigmap c.nui.map({ left = 0.2, bottom = 0.1, wide = 0.139, high = 0.2 }, function() end) c.cmds.togglehud() c.run(600) ok(c.bigmap == maps and c.kvp.off ~= '1', 'touches nothing while another HUD runs')
 local answered c.events['__cfx_export_element_hud_setHudVisible'][1](function() answered = true end) ok(not answered, 'and lets it answer for itself')
