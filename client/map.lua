@@ -1,0 +1,62 @@
+-- The minimap: a clean square, put exactly under the frame the HUD draws.
+-- Numbers are parts of the screen (0.0 to 1.0). At normal size the game draws the square 13.9% wide and 20% high on a 16:9 screen.
+local W, HIGH, LEFT, BOTTOM = 0.139, 0.20, 0.010, 0.0575
+local rect, masked, waiting
+
+local function mask()
+    if masked then return end
+    masked = true
+    local txd = CreateRuntimeTxd('blaze_hud')
+    CreateRuntimeTextureFromImage(txd, 'mask', 'web/mask.png')
+    AddReplaceTexture('platform:/textures/graphics', 'radarmasksm', 'blaze_hud', 'mask')
+    AddReplaceTexture('platform:/textures/graphics', 'radarmask1g', 'blaze_hud', 'mask')
+end
+
+function H.placeMap(r)
+    if type(r) ~= 'table' or not tonumber(r.left) or not tonumber(r.bottom) or not tonumber(r.high) then return end
+    rect, waiting = r, true
+end
+
+local function apply(r)
+    waiting = false
+    mask()
+    local wide = (16 / 9) / GetAspectRatio(false)              -- wider screens squeeze the map's numbers
+    local safe = (1.0 - GetSafeZoneSize()) * 0.5
+    local k = r.high / HIGH
+    local kw = r.wide and r.wide / (W * wide) or k
+    local x = (r.left - safe) / wide - LEFT
+    local y = -(r.bottom - safe - BOTTOM)                      -- up is minus
+    SetMinimapClipType(0)
+    SetMinimapComponentPosition('minimap', 'L', 'B', x - 0.010 * kw, y - 0.040 * k, 0.154 * kw, 0.200 * k)
+    SetMinimapComponentPosition('minimap_mask', 'L', 'B', x, y, 0.128 * kw, 0.200 * k)
+    SetMinimapComponentPosition('minimap_blur', 'L', 'B', x - 0.035 * kw, y + 0.005 * k, 0.265 * kw, 0.295 * k)
+    SetBigmapActive(true, false)                               -- the game only looks at the new numbers after this
+    Wait(50)
+    SetBigmapActive(false, false)
+end
+
+-- a new screen size or safe zone: line it up again
+CreateThread(function()
+    local was
+    while true do
+        Wait(250)
+        local w, h = GetActiveScreenResolution()
+        local now = ('%s %s %.3f'):format(w, h, GetSafeZoneSize())
+        if now ~= was then was, waiting = now, true end
+        -- not before you're in, and never while another HUD runs: then the map is not ours
+        if waiting and rect and not H.other and LocalPlayer.state.isLoggedIn then apply(rect) end
+    end
+end)
+
+-- GTA draws its own health and armor bars under the map: take them away while it shows
+CreateThread(function()
+    local movie = RequestScaleformMovie('minimap')
+    while true do
+        if H.other or IsRadarHidden() then Wait(500) else
+            BeginScaleformMovieMethod(movie, 'SETUP_HEALTH_ARMOUR')
+            ScaleformMovieMethodAddParamInt(3)
+            EndScaleformMovieMethod()
+            Wait(0)
+        end
+    end
+end)

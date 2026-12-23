@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!-- The real screen with made-up game data, to look at it in a browser. Not used by the script. -->
+<html lang="en"><head><meta charset="utf-8"><title>Blaze HUD demo</title>
+<style>html,body{margin:0;height:100%;background:linear-gradient(#1d2f4a,#a9695a 45%,#e5a468 62%,#2a2b2f 62%,#1b1c20)}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head>
+<body><iframe id="f" src="../web/index.html"></iframe><script>
+const send = (action, data) => document.getElementById('f').contentWindow.postMessage({ action, data }, '*');
+document.getElementById('f').onload = () => {
+  send('show', { hud: true, car: true, map: true, notes: true, low: false });
+  send('stats', { login: true, id: 42, job: 'Los Santos Police', rank: 'Sergeant', sign: '2L-14', duty: 'On duty', color: '#5aa2ff', cash: 1240, bank: 38500, health: 88, armor: 40, hunger: 70, thirst: 31, stress: 20, stamina: 100, range: 'Normal', reach: 2, channel: 3 });
+  send('place', { street: 'San Andreas Ave', cross: 'Vespucci Blvd', zone: 'Mission Row', postal: '382', clock: '8:42 PM', weather: 'Clear' });
+  send('trip', { on: true, far: 1930, mins: 2, turn: 3, next: 120 }); send('marks', { list: '285|,345|#ffb84d' });
+  send('car', { fuel: 52, engine: 81, nitro: 62, belt: true, beam: true, left: true, right: false, air: false, bike: false, miles: 31077.4 });
+  send('drive', { on: true, speed: 44.7, rpm: .72, gear: '4', pitch: 0, roll: 0, high: 0 }); send('look', { heading: 318, talk: 'radio' });
+};
+</script></body></html>

@@ -1,0 +1,208 @@
+-- Reads the game and tells the screen, only when something changed.
+local radio = false
+local PD = {}
+local floor, max, min = math.floor, math.max, math.min
+local function pct(v) return max(0, min(100, floor((tonumber(v) or 0) + 0.5))) end
+
+-- ---------- you ----------
+local function readPlayer()
+    if GetResourceState('qbx_core') == 'started' then
+        local ok, d = pcall(function() return exports.qbx_core:GetPlayerData() end)
+        if ok and type(d) == 'table' then PD = d end
+    elseif GetResourceState('qb-core') == 'started' then
+        local ok, d = pcall(function() return exports['qb-core']:GetCoreObject().Functions.GetPlayerData() end)
+        if ok and type(d) == 'table' then PD = d end
+    end
+end
+RegisterNetEvent('QBCore:Player:SetPlayerData', function(d) if type(d) == 'table' then PD = d end end)
+RegisterNetEvent('QBCore:Client:OnJobUpdate', function(j) if type(j) == 'table' then PD.job = j end end)
+RegisterNetEvent('QBCore:Client:SetDuty', function(on) if PD.job and type(on) == 'boolean' then PD.job.onduty = on end end)
+RegisterNetEvent('QBCore:Client:OnPlayerUnload', function() PD = {} H.push('stats', { login = false }) end)
+AddEventHandler('pma-voice:radioActive', function(on) radio = on and true or false end)
+
+local function stats()
+    local ped, me, st = PlayerPedId(), PlayerId(), LocalPlayer.state
+    local job, meta, money = PD.job or {}, PD.metadata or {}, PD.money or {}
+    local grade = type(job.grade) == 'table' and (job.grade.name or job.grade.label) or nil
+    local works = job.name and job.name ~= 'unemployed'
+    local sign = meta.callsign
+    if type(sign) ~= 'string' or sign == '' or sign:upper() == 'NO CALLSIGN' then sign = '' end
+    local top = max(1, GetEntityMaxHealth(ped) - 100)
+    local breath = IsPedSwimmingUnderWater(ped) and GetPlayerUnderwaterTimeRemaining(me) * 10 or 100 - GetPlayerSprintStaminaRemaining(me)
+    local prox = st.proximity or {}
+    H.push('stats', {
+        login = PD.job ~= nil,
+        id = GetPlayerServerId(me),
+        job = job.label or '', rank = works and grade or '', sign = works and sign or '',
+        duty = works and (job.onduty and 'On duty' or 'Off duty') or '',
+        color = Config.colors[job.name or ''] or Config.colors[job.type or ''] or Config.color,
+        cash = floor(tonumber(money.cash) or 0), bank = floor(tonumber(money.bank) or 0),
+        health = IsEntityDead(ped) and 0 or pct((GetEntityHealth(ped) - 100) / top * 100),
+        armor = pct(GetPedArmour(ped)),
+        hunger = pct(st.hunger or meta.hunger or 100), thirst = pct(st.thirst or meta.thirst or 100),
+        stress = pct(st.stress or meta.stress or 0), stamina = pct(breath),
+        range = type(prox.mode) == 'string' and prox.mode or '', reach = tonumber(prox.index) or 2,
+        channel = tonumber(st.radioChannel) or 0,
+    })
+end
+
+-- ---------- where you are ----------
+local WEATHER = {}
+for name, label in pairs({ CLEAR = 'Clear', EXTRASUNNY = 'Sunny', CLOUDS = 'Cloudy', OVERCAST = 'Overcast', RAIN = 'Rain', CLEARING = 'Light rain', THUNDER = 'Thunder', SMOG = 'Smog', FOGGY = 'Fog', XMAS = 'Snow', SNOW = 'Snow', SNOWLIGHT = 'Light snow', BLIZZARD = 'Blizzard', NEUTRAL = 'Clear', HALLOWEEN = 'Spooky' }) do WEATHER[joaat(name) & 0xFFFFFFFF] = label end
+
+local postalFrom, postalWait = nil, 0
+local function clean(v)
+    if type(v) == 'table' then v = v.code or v.postal end
+    if type(v) == 'number' or type(v) == 'string' and v ~= '' then return tostring(v) end
+end
+local function postal()
+    local v = clean(LocalPlayer.state.postal)
+    if v then return v end
+    if postalFrom then
+        local ok, p = pcall(postalFrom)
+        if ok then return clean(p) or '' end
+        postalFrom = nil
+    end
+    if GetGameTimer() < postalWait then return '' end
+    postalWait = GetGameTimer() + 30000
+    for _, res in ipairs(Config.postals) do
+        if GetResourceState(res) == 'started' then
+            for _, name in ipairs({ 'getPostal', 'GetPostal', 'getNearestPostal' }) do
+                local get = function() return exports[res][name](nil) end
+                local ok, p = pcall(get)
+                p = ok and clean(p)
+                if p then postalFrom = get return p end
+            end
+        end
+    end
+    return ''
+end
+
+local function place()
+    local c = GetEntityCoords(PlayerPedId())
+    local a, b = GetStreetNameAtCoord(c.x, c.y, c.z)
+    local zone = GetLabelText(GetNameOfZone(c.x, c.y, c.z))
+    local h, m = GetClockHours(), GetClockMinutes()
+    H.push('place', {
+        street = GetStreetNameFromHashKey(a), cross = b and b ~= 0 and GetStreetNameFromHashKey(b) or '',
+        zone = zone ~= 'NULL' and zone or '', postal = postal(),
+        clock = ('%d:%02d %s'):format((h + 11) % 12 + 1, m, h < 12 and 'AM' or 'PM'),
+        weather = WEATHER[GetPrevWeatherTypeHashName() & 0xFFFFFFFF] or '',
+    })
+end
+
+-- the way to your waypoint
+local function trip()
+    local blip = GetFirstBlipInfoId(8)
+    if not DoesBlipExist(blip) then H.push('trip', { on = false }) return end
+    local to, c = GetBlipInfoIdCoord(blip), GetEntityCoords(PlayerPedId())
+    local far = GetGpsBlipRouteLength()
+    local straight = #(vec2(to.x, to.y) - vec2(c.x, c.y))
+    if not far or far < straight * 0.8 then far = straight end -- no route on the map: as the crow flies
+    local veh = GetVehiclePedIsIn(PlayerPedId(), false)
+    local turn, nxt = 0, 0
+    if veh ~= 0 then
+        local _, dir, _, dist = GenerateDirectionsToCoord(to.x, to.y, to.z, true)
+        turn, nxt = dir or 0, floor((tonumber(dist) or 0) / 10) -- the game gives it times ten
+    end
+    local pace = veh ~= 0 and max(13.0, GetEntitySpeed(veh)) or 3.0
+    H.push('trip', { on = true, far = floor(far / 10) * 10, mins = max(1, floor(far / pace / 60 + 0.5)), turn = turn, next = floor(nxt / 5) * 5 })
+end
+
+-- diamonds on the compass: your waypoint, and whatever other scripts set
+local marks = {}
+exports('setMarker', function(id, coords, color)
+    if not id or not coords then return false end
+    marks[tostring(id)] = { x = coords.x + 0.0, y = coords.y + 0.0, color = type(color) == 'string' and color or nil, res = GetInvokingResource() }
+    return true
+end)
+exports('clearMarker', function(id) marks[tostring(id)] = nil end)
+AddEventHandler('onClientResourceStop', function(res) for id, m in pairs(marks) do if m.res == res then marks[id] = nil end end end)
+local function toward(x, y, c) return (360 - floor(GetHeadingFromVector_2d(x - c.x, y - c.y))) % 360 end -- the game counts the other way around
+local function bearings()
+    local c, out = GetEntityCoords(PlayerPedId()), {}
+    local blip = GetFirstBlipInfoId(8)
+    if DoesBlipExist(blip) then local p = GetBlipInfoIdCoord(blip) out[1] = ('%d|#ffb84d'):format(toward(p.x, p.y, c)) end
+    for _, m in pairs(marks) do out[#out + 1] = ('%d|%s'):format(toward(m.x, m.y, c), m.color or '') end
+    table.sort(out)
+    H.push('marks', { list = table.concat(out, ',') })
+end
+
+-- ---------- your vehicle ----------
+local NOBELT = { [8] = true, [13] = true, [14] = true, [15] = true, [16] = true, [21] = true }
+local function belted()
+    local st = LocalPlayer.state
+    if GetResourceState('mst_seatbelt') == 'started' then
+        local ok, on = pcall(function() return exports.mst_seatbelt:HasSeatbelt() end)
+        if ok and type(on) == 'boolean' then return on or st.harness and true or false end
+    end
+    return (st.seatbelt or st.harness) and true or false
+end
+local driven, sentAt = 0.0, 0
+local function flush(veh)
+    if Config.mileage and driven > 20 and veh ~= 0 and DoesEntityExist(veh) and NetworkGetEntityIsNetworked(veh) then
+        TriggerServerEvent('blaze_hud:drove', VehToNet(veh), driven)
+    end
+    driven, sentAt = 0.0, GetGameTimer()
+end
+local function vehicleSlow(veh)
+    local class = GetVehicleClass(veh)
+    local st = Entity(veh).state
+    local _, low, high = GetVehicleLightsState(veh)
+    local blink = GetVehicleIndicatorLights(veh)
+    H.push('car', {
+        fuel = pct(st.fuel or GetVehicleFuelLevel(veh)), engine = pct(GetVehicleEngineHealth(veh) / 10), nitro = pct(st.nitrous or 0),
+        belt = not NOBELT[class] and not belted(), beam = (low == 1 or low == true or high == 1 or high == true),
+        left = blink == 1 or blink == 3, right = blink == 2 or blink == 3,
+        air = class == 15 or class == 16, bike = class == 13,
+        miles = Config.mileage and class ~= 13 and floor(((st.blazeMeters or 0) + driven) / 160.934) / 10 or -1,
+    })
+end
+local function vehicleFast(veh)
+    local speed, gear = GetEntitySpeed(veh), GetVehicleCurrentGear(veh)
+    local on = GetIsVehicleEngineRunning(veh)
+    local air = GetVehicleClass(veh) == 15 or GetVehicleClass(veh) == 16
+    H.push('drive', {
+        on = on or GetVehicleClass(veh) == 13,
+        speed = floor(speed * 10) / 10, rpm = on and floor(GetVehicleCurrentRpm(veh) * 100) / 100 or 0,
+        gear = not on and '' or speed < 0.3 and 'N' or gear == 0 and 'R' or tostring(gear),
+        pitch = air and floor(GetEntityPitch(veh)) or 0, roll = air and floor(GetEntityRoll(veh)) or 0,
+        high = air and floor(GetEntityHeightAboveGround(veh)) or 0,
+    })
+end
+
+-- ---------- loops ----------
+CreateThread(function()
+    local was = 0
+    while true do
+        if not H.ui or not H.carVisible() then Wait(300) else
+            local veh = GetVehiclePedIsIn(PlayerPedId(), false)
+            if veh ~= was then if was ~= 0 then flush(was) end was = veh if veh ~= 0 and Config.mileage and NetworkGetEntityIsNetworked(veh) then TriggerServerEvent('blaze_hud:miles', VehToNet(veh)) end end
+            if veh ~= 0 then vehicleFast(veh) else H.push('drive', { on = false }) end
+            H.push('look', { heading = floor((360.0 - GetGameplayCamRot(0).z) % 360.0), talk = radio and 'radio' or MumbleIsPlayerTalking(PlayerId()) and 'talk' or '' })
+            Wait(veh ~= 0 and 60 or 100)
+        end
+    end
+end)
+
+CreateThread(function()
+    local n, at = 0, GetGameTimer()
+    while true do
+        Wait(300)
+        local now = GetGameTimer()
+        local veh = GetVehiclePedIsIn(PlayerPedId(), false)
+        if Config.mileage and veh ~= 0 and GetPedInVehicleSeat(veh, -1) == PlayerPedId() then
+            driven = driven + GetEntitySpeed(veh) * (now - at) / 1000
+            if now - sentAt > 30000 then flush(veh) end
+        end
+        at = now
+        if H.ui and H.carVisible() then
+            if n % 7 == 0 then readPlayer() end -- in case an event was missed
+            stats()
+            if veh ~= 0 then vehicleSlow(veh) end
+            bearings()
+            if n % 3 == 0 then place() trip() end
+            n = n + 1
+        end
+    end
+end)

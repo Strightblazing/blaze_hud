@@ -1,0 +1,120 @@
+-- Runs the real Lua with a pretend game:  lua tests/run.lua <resource folder>
+local root = arg[1] or '.'
+local pass, fail = 0, 0
+local function ok(v, what) if v then pass = pass + 1 else fail = fail + 1 print('FAIL  ' .. what) end end
+local function hash(s) local h = 0 s = s:lower() for i = 1, #s do h = (h + s:byte(i)) & 0xFFFFFFFF h = (h + (h << 10)) & 0xFFFFFFFF h = h ~ (h >> 6) end h = (h + (h << 3)) & 0xFFFFFFFF h = h ~ (h >> 11) return (h + (h << 15)) & 0xFFFFFFFF end
+local function V(x, y, z) return setmetatable({ x = x, y = y, z = z }, { __sub = function(a, b) return V(a.x - b.x, a.y - b.y, 0) end, __len = function(a) return math.floor(math.sqrt(a.x ^ 2 + a.y ^ 2)) end }) end
+
+local function world(side)
+    local w = { events = {}, sent = {}, threads = {}, kvp = {}, res = { blaze_hud = 'started', qbx_core = 'started', ox_lib = 'started' }, exp = {}, cmds = {}, nui = {}, clock = 1000, server = {}, client = {}, bigmap = 0, radar = false, natives = {} }
+    local env = setmetatable({}, { __index = function(_, k)
+        if _G[k] ~= nil and k ~= 'arg' then return _G[k] end
+        if type(k) == 'string' and k:match('^%u') and k ~= 'H' then error('native not in the test: ' .. k, 2) end
+    end })
+    w.env = env
+    env.joaat = hash env.vec2 = V env.H = nil
+    env.json = { encode = function(t) w.json = t return 'json' end, decode = function(s) return s == 'json' and w.json or {} end }
+    env.GetCurrentResourceName = function() return 'blaze_hud' end
+    env.GetInvokingResource = function() return w.caller end
+    env.GetResourceState = function(n) return w.res[n] or 'missing' end
+    env.GetNumResources = function() local n = 0 for _ in pairs(w.res) do n = n + 1 end return n end
+    env.GetResourceByFindIndex = function(i) local l = {} for n in pairs(w.res) do l[#l + 1] = n end table.sort(l) return l[i + 1] end
+    env.GetGameTimer = function() return w.clock end
+    env.CreateThread = function(f) w.threads[#w.threads + 1] = { co = coroutine.create(f), at = w.clock } end
+    env.Wait = function(ms) coroutine.yield(ms) end
+    env.SetTimeout = function(ms, f) w.threads[#w.threads + 1] = { co = coroutine.create(f), at = w.clock + ms } end
+    env.AddEventHandler = function(n, f) w.events[n] = w.events[n] or {} table.insert(w.events[n], f) end
+    env.RegisterNetEvent = function(n, f) if f then env.AddEventHandler(n, f) end end
+    env.TriggerEvent = function(n, ...) for _, f in ipairs(w.events[n] or {}) do f(...) end end
+    env.TriggerServerEvent = function(...) table.insert(w.server, { ... }) end
+    env.TriggerClientEvent = function(...) table.insert(w.client, { ... }) end
+    env.exports = setmetatable({}, { __call = function(_, n, f) w.exp[n] = f end, __index = function(_, r) return w.other and w.other[r] or setmetatable({}, { __index = function(_, k) error('no export ' .. r .. ':' .. k) end }) end })
+    for _, k in ipairs({ 'String', 'Float' }) do env['GetResourceKvp' .. k] = function(n) return w.kvp[n] end end
+    env.SetResourceKvp = function(n, v) w.kvp[n] = v end env.SetResourceKvpFloat = env.SetResourceKvp
+    env.RegisterCommand = function(n, f) w.cmds[n] = f end env.RegisterKeyMapping = function() end
+    env.GlobalState = {}
+    env.print = function(...) w.said = table.concat({ ... }, ' ') end
+    function w.load(f) local fn, err = loadfile(root .. '/' .. f, 't', env) assert(fn, err)() end
+    function w.run(ms) local stop = w.clock + ms while w.clock < stop do for _, t in ipairs(w.threads) do if t.co and t.at <= w.clock then local good, res = coroutine.resume(t.co) if not good then fail = fail + 1 print('ERROR ' .. tostring(res)) t.co = nil elseif coroutine.status(t.co) == 'dead' then t.co = nil else t.at = w.clock + math.max(res or 0, 10) end end end w.clock = w.clock + 10 end end
+    w.load('config.lua')
+    return w, env
+end
+
+-- ===================== your game =====================
+local c, e = world()
+local state = { isLoggedIn = true, proximity = { mode = 'Normal', index = 2, distance = 3.0 }, radioChannel = 3 }
+c.veh, c.alive = 0, true
+local bag = { fuel = 40.4, nitrous = 0, blazeMeters = 16093.4 }
+local pd = { job = { name = 'police', type = 'leo', label = 'Police', onduty = true, grade = { name = 'Sergeant', level = 3 } }, money = { cash = 100, bank = 2000 }, metadata = { hunger = 80, thirst = 60, callsign = '2L-14' } }
+c.other = { qbx_core = { GetPlayerData = function() return pd end }, ['jc-postal'] = { getPostal = function() return '382' end }, ox_inventory = { Search = function() return 51 end } } c.res['jc-postal'] = 'started'
+local const = { PlayerPedId = 1, PlayerId = 0, GetPlayerServerId = 42, GetEntityMaxHealth = 200, GetEntityHealth = 150, GetPedArmour = 40, IsPedSwimmingUnderWater = false, GetPlayerSprintStaminaRemaining = 10.0, IsEntityDead = false, GetLabelText = 'Mission Row', GetNameOfZone = 'X', GetClockHours = 20, GetClockMinutes = 5, GetFirstBlipInfoId = 9, DoesBlipExist = true, GetGpsBlipRouteLength = 1930, IsPauseMenuActive = false, GetPrevWeatherTypeHashName = hash('RAIN') - 0x100000000, GetEntitySpeed = 20.0, GetVehicleCurrentGear = 3, GetIsVehicleEngineRunning = true, GetVehicleClass = 0, GetVehicleCurrentRpm = 0.5, GetVehicleFuelLevel = 90.0, GetVehicleEngineHealth = 800.0, GetVehicleIndicatorLights = 1, VehToNet = 77, DoesEntityExist = true, NetworkGetEntityIsNetworked = true, GetPedInVehicleSeat = 1, MumbleIsPlayerTalking = false, GetSelectedPedWeapon = 5, GetMaxAmmoInClip = 17, GetWeapontypeGroup = 1, GetAmmoInPedWeapon = 65, IsPedArmed = true, GetAspectRatio = 16 / 9, GetSafeZoneSize = 1.0, RequestScaleformMovie = 1, CreateRuntimeTxd = 1, CreateRuntimeTextureFromImage = 1 }
+for k, v in pairs(const) do e[k] = function() return c.natives[k] == nil and v or c.natives[k] end end
+for _, k in ipairs({ 'BeginScaleformMovieMethod', 'ScaleformMovieMethodAddParamInt', 'EndScaleformMovieMethod', 'AddReplaceTexture', 'SetMinimapClipType', 'SetNuiFocus' }) do e[k] = function() end end
+e.LocalPlayer = { state = state } e.Entity = function() return { state = bag } end
+e.IsPedInAnyVehicle = function() return c.veh ~= 0 end e.GetVehiclePedIsIn = function() return c.veh end
+e.GetEntityCoords = function() return V(0, 0, 0) end e.GetBlipInfoIdCoord = function() return V(100, 0, 0) end
+e.GetHeadingFromVector_2d = function(x, y) return (math.deg(math.atan(y, x)) - 90) % 360 end
+e.GetGameplayCamRot = function() return { z = -90.0 } end
+e.GetStreetNameAtCoord = function() return 1, 2 end e.GetStreetNameFromHashKey = function(h) return h == 1 and 'San Andreas Ave' or 'Vespucci Blvd' end
+e.GenerateDirectionsToCoord = function() return 0, 4, 0.0, 1220.0 end
+e.GetVehicleLightsState = function() return 1, 1, 0 end e.GetAmmoInClip = function() return true, 14 end
+e.GetActiveScreenResolution = function() return 1920, 1080 end
+e.DisplayRadar = function(v) c.radar = v end e.IsRadarHidden = function() return not c.radar end
+e.SetBigmapActive = function() c.bigmap = c.bigmap + 1 end e.SetMinimapComponentPosition = function(n, _, _, x, y, w, h) c.map = c.map or {} c.map[n] = { x, y, w, h } end
+e.RegisterNUICallback = function(n, f) c.nui[n] = f end
+local screen, notes = {}, {}
+e.SendNUIMessage = function(m) if m.action == 'notify' then notes[#notes + 1] = m.data else screen[m.action] = screen[m.action] or {} for k, v in pairs(m.data) do screen[m.action][k] = v end end end
+for _, f in ipairs({ 'state', 'map', 'data', 'weapon', 'notify', 'menu' }) do c.load('client/' .. f .. '.lua') end
+
+ok(c.exp.takeNotify({ description = 'x' }) == false, 'no screen yet: ox_lib shows it')
+c.nui.ready({}, function(r) ok(r.start.speedo == 'round' and r.most == 4, 'the screen gets the settings') end)
+c.run(3000)
+local st = screen.stats
+ok(st.job == 'Police' and st.rank == 'Sergeant' and st.sign == '2L-14' and st.duty == 'On duty' and st.id == 42 and st.color == '#5aa2ff', 'job, rank, callsign, duty, ID, color')
+ok(st.cash == 100 and st.bank == 2000 and st.health == 50 and st.armor == 40 and st.hunger == 80 and st.stamina == 90, 'money and body')
+ok(screen.place.postal == '382' and screen.place.clock == '8:05 PM' and screen.place.weather == 'Rain' and screen.place.cross == 'Vespucci Blvd', 'postal, time, weather')
+ok(screen.look.heading == 90 and screen.marks.list == '90|#ffb84d', 'looking east, waypoint east: ' .. tostring(screen.marks.list))
+ok(screen.gun.on and screen.gun.clip == 14 and screen.gun.size == 17 and screen.gun.rest == 51, 'ammo') 
+ok(screen.drive.on == false and screen.show.map, 'on foot: no speedometer, map on')
+c.veh = 5 c.run(3000)
+ok(screen.drive.on and screen.drive.speed == 20 and screen.drive.gear == '3' and screen.car.fuel == 40 and screen.car.engine == 80 and screen.car.belt and screen.car.left and not screen.car.right and screen.car.beam, 'vehicle')
+ok(screen.car.miles >= 10 and screen.trip.turn == 4 and screen.trip.next == 120 and screen.trip.far == 1930, 'mileage and the way')
+ok(c.server[1][1] == 'blaze_hud:miles', 'asks for the mileage') c.run(31000)
+local drove for _, s in ipairs(c.server) do if s[1] == 'blaze_hud:drove' then drove = s end end ok(drove and drove[3] > 300 and drove[3] < 700, 'sends what it drove: ' .. tostring(drove and drove[3]))
+
+c.caller = 'blaze_callouts'
+c.events['__cfx_export_element_hud_setHudVisible'][1](function(f) f(false) end) c.run(300)
+ok(not screen.show.hud and not screen.show.map and not screen.show.car and screen.show.notes and c.exp.getHudState().externallyHidden and not c.radar, 'hidden through element_hud\'s name')
+c.exp.keepMinimap(true) c.exp.keepVehicle(true) c.run(300) ok(screen.show.map and screen.show.car and not screen.show.hud and c.radar, 'the missions keep the map and speedometer')
+e.TriggerEvent('onClientResourceStop', 'blaze_callouts') c.run(300) ok(not screen.show.map and not screen.show.car, 'let go when that script stops')
+c.exp.setHudVisible(true) c.run(300) ok(screen.show.hud and c.radar, 'back again')
+state.invOpen = true c.run(300) ok(not screen.show.hud, 'inventory open') state.invOpen = false
+c.natives.IsPauseMenuActive = true c.run(300) ok(not screen.show.hud and not screen.show.notes, 'pause menu') c.natives.IsPauseMenuActive = nil
+c.cmds.togglehud() c.run(300) ok(not screen.show.hud and c.kvp.off == '1', '/togglehud') c.cmds.togglehud()
+c.nui.save({ map = 'car' }, function() end) c.veh = 0 c.run(300) ok(not screen.show.map, 'map only in a vehicle') c.veh = 5 c.run(300) ok(screen.show.map, 'and there it is')
+c.nui.map({ left = 0.010, bottom = 0.0575, wide = 0.139, high = 0.2 }, function() end) c.run(600)
+local m = c.map.minimap_mask ok(math.abs(m[1]) < 1e-6 and math.abs(m[2]) < 1e-6 and math.abs(m[3] - 0.128) < 1e-6 and c.bigmap == 2, 'map at normal size')
+c.res.element_hud = 'started' e.TriggerEvent('onClientResourceStart', 'element_hud') c.run(300) ok(not screen.show.hud and screen.show.notes, 'steps aside for another HUD')
+local maps = c.bigmap c.nui.map({ left = 0.2, bottom = 0.1, wide = 0.139, high = 0.2 }, function() end) c.cmds.togglehud() c.run(600) ok(c.bigmap == maps and c.kvp.off ~= '1', 'touches nothing while another HUD runs')
+local answered c.events['__cfx_export_element_hud_setHudVisible'][1](function() answered = true end) ok(not answered, 'and lets it answer for itself')
+c.res.element_hud = nil e.TriggerEvent('onClientResourceStop', 'element_hud') c.run(1000) ok(screen.show.hud, 'comes on when that one stops')
+
+ok(c.exp.takeNotify({ title = 'Hi', description = 'There', type = 'inform', duration = 3000 }) and notes[#notes].type == 'info' and notes[#notes].time == 3000, 'takes ox_lib notifications')
+e.GlobalState.blazeNotifies = 'old' local n = #notes ok(c.exp.takeNotify({ title = 'Hi' }) == false and #notes == n, 'switch on old: leaves them alone')
+ok(c.exp.notify({ message = 'Direct' }) and notes[#notes].text == 'Direct', 'exports.blaze_hud:notify always works') ok(c.exp.notify({}) == false and c.exp.notify(nil) == false, 'empty ones are refused')
+
+-- ===================== the server =====================
+local s, x = world() local cmd
+x.lib = { addCommand = function(name, opt, f) cmd = f ok(name == 'notifies' and opt.restricted == 'group.admin', 'only admins') end }
+x.LoadResourceFile = function() return 'nothing' end
+local vbag = { set = function(self, k, v) self[k] = v end }
+x.Entity = function() return { state = vbag } end x.NetworkGetEntityFromNetworkId = function() return 5 end x.DoesEntityExist = function() return true end x.GetPlayerPed = function(p) return p * 10 end
+x.GetVehiclePedIsIn = function(p) return p == 10 and 5 or 0 end x.GetLastPedInVehicleSeat = function() return 10 end x.GetVehicleNumberPlateText = function() return ' ABC 123' end
+s.res.oxmysql = 'started' s.other = { oxmysql = { scalar_async = function(_, _, p) return p[1] == 'ABC 123' and 1 or nil end } }
+s.load('server/main.lua')
+ok(x.GlobalState.blazeNotifies == 'blaze', 'starts on blaze') cmd(1, {}) ok(x.GlobalState.blazeNotifies == 'old' and s.kvp.notifies == 'old', 'flips and remembers') cmd(0, { to = 'BLAZE' }) ok(x.GlobalState.blazeNotifies == 'blaze', 'by name') cmd(1, { to = 'pizza' }) ok(x.GlobalState.blazeNotifies == 'blaze', 'nonsense changes nothing')
+local function drive(src, net, meters) x.source = src s.events['blaze_hud:drove'][1](net, meters) end
+drive(1, 77, 500.0) ok(s.kvp['m:ABC 123'] == 500.0, 'owned car is saved') drive(1, 77, 999999.0) drive(1, 77, -5) drive(1, 'x', 5) drive(1, 77, 0 / 0) ok(s.kvp['m:ABC 123'] == 500.0, 'cheated numbers are refused')
+drive(2, 77, 100.0) ok(s.kvp['m:ABC 123'] == 500.0, 'somebody outside the car is refused')
+s.run(6000) ok(s.said and s.said:find('README'), 'tells you when ox_lib misses the lines')
+print(('%d passed, %d failed'):format(pass, fail))

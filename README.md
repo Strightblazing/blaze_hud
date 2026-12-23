@@ -1,0 +1,69 @@
+# Blaze HUD
+
+A cinematic HUD for Qbox (and QBCore) with its own notifications. Made to match Blaze Callouts.
+
+**Needs:** ox_lib. **Uses when they run:** ox_inventory, pma-voice, jc-postal, mst_seatbelt, oxmysql (mileage).
+
+## Setup
+
+1. Stop your old HUD (`element_hud`, `qbx_hud`, ...). While one of those runs, Blaze HUD stays off by itself.
+2. `ensure blaze_hud` after ox_lib and your core.
+3. For the notification switch, add the lines below to ox_lib.
+
+## Notifications: one switch for everything
+
+| Type this (admin) | What happens |
+|---|---|
+| `/notifies blaze` | every notification shows in the Blaze style |
+| `/notifies old` | they show like before (Lation UI or ox_lib) |
+| `/notifies` | flips it |
+
+It changes for everybody right away and is remembered after a restart.
+It works in the server console too (without the `/`).
+
+Put this in `ox_lib/resource/interface/client/notify.lua`, as the **first lines inside** `function lib.notify(data)`:
+
+```lua
+    -- blaze_hud: shows notifications in the Blaze HUD style while /notifies is set to blaze
+    if GetResourceState('blaze_hud') == 'started' then
+        local ok, shown = pcall(function() return exports.blaze_hud:takeNotify(data) end)
+        if ok and shown then return end
+    end
+```
+
+Updating ox_lib removes these lines. Put them back after an update (Blaze HUD prints a reminder when they are missing).
+Qbox and QBCore notifications go through ox_lib, so they are covered too. A script that calls `lation_ui` directly is not:
+set that script's own notify option to `ox_lib`.
+
+## For players
+
+- `/hud` opens the settings: every piece can be turned on, off, moved and resized
+- `/togglehud` hides or shows your HUD
+
+If the frame doesn't sit right on the minimap, there are four sliders for it at the bottom of `/hud`.
+
+## Exports (client)
+
+```lua
+exports.blaze_hud:setHudVisible(false)      -- hide (true = show)
+exports.blaze_hud:toggleHud()               -- flip
+exports.blaze_hud:isHudVisible()
+exports.blaze_hud:getHudState()
+exports.blaze_hud:hudOn()  exports.blaze_hud:hudOff()
+exports.blaze_hud:keepMinimap(true)         -- keep the map while the HUD is hidden
+exports.blaze_hud:keepVehicle(true)         -- keep the speedometer and compass while it's hidden
+
+exports.blaze_hud:notify({ title = 'Hi', description = 'Text', type = 'success', duration = 5000 })
+exports.blaze_hud:setMarker('my_call', coords, '#5aa2ff')   -- a diamond on the compass
+exports.blaze_hud:clearMarker('my_call')
+```
+
+From the server: `TriggerClientEvent('blaze_hud:notify', source, { title = 'Hi', description = 'Text' })`
+
+The hide and keep exports also answer under the name `element_hud`, so scripts made for that one keep working.
+
+## Tests
+
+`lua tests/run.lua .` runs the Lua with a pretend game. `tests/demo.html` shows the screen in a browser.
+
+License: GPL-3.0-or-later

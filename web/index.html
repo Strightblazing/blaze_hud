@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blaze HUD</title>
+<link rel="stylesheet" href="hud.css">
+</head>
+<body>
+  <div id="shade"></div>
+  <div id="hud">
+    <div class="p" id="map"><div class="trip" data-i="trip"><svg viewBox="0 0 24 24"><path id="turn" d=""/></svg><b id="nx"></b><span class="soft" id="far"></span></div></div>
+    <div class="p" id="notes"><div class="list" aria-live="polite"></div></div>
+    <div class="p" id="life"><div data-i="health"><span class="ring"></span><svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5.300 5.300 0 0 1 10-2.500A5.300 5.300 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg><b></b><span class="line" style="--n:10"><em></em><i></i></span></div><div class="ar" data-i="armor"><span class="ring"></span><svg viewBox="0 0 24 24"><path d="M12 2c3 2 6 3 9 3v6c0 5.500-4 9-9 11-5-2-9-5.500-9-11V5c3 0 6-1 9-3z"/></svg><b></b><span class="line" style="--n:5"><em></em><i></i></span></div></div>
+    <div class="p beside" id="needs"></div>
+    <div class="p beside" id="place"><b data-i="street"></b><span class="soft" id="xs" data-i="cross"></span><span class="soft"><span data-i="zone"></span><span id="dot">, </span><span data-i="postal"></span></span></div>
+    <div class="p beside" id="voice" data-i="voice"><svg viewBox="0 0 24 24"><path d="M12 2a3.5 3.5 0 0 1 3.500 3.500v6a3.500 3.500 0 0 1-7 0v-6A3.500 3.500 0 0 1 12 2zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.900V22h-2v-4.100A7 7 0 0 1 5 11z"/></svg><span><u class="on"></u><u class="on"></u><u></u></span><span id="vt"></span></div>
+    <div class="p" id="compass" data-i="compass"><div id="tape"><div id="strip"></div></div></div>
+    <div class="p r" id="who"><b data-i="job"></b><span class="soft"><span data-i="rank"></span><span id="dot3">, </span><span data-i="sign"></span><span id="dot2">, </span><span data-i="duty"></span></span></div>
+    <div class="p r" id="money"><span id="paid"></span><div data-i="cash"><span class="soft">Cash</span><b id="cash"></b></div><div data-i="bank"><span class="soft">Bank</span><b id="bank"></b></div></div>
+    <div class="p r" id="pid"><span data-i="clock"></span><span class="soft" data-i="weather"></span><span data-i="id"><span class="soft">ID</span> <b id="sid"></b></span></div>
+    <div class="p r" id="gun" data-i="weapon"><span class="soft" id="gname"></span><br><b id="clip"></b> <span class="soft" id="rest"></span><span id="mag"></span></div>
+    <div class="p r" id="car">
+      <div class="face f1"><div class="top"><span class="num" data-i="speed"></span><span class="side"><span class="gear" data-i="gear"></span><span class="unit" data-i="speed"></span></span></div><span class="line rpm" data-i="rpm"><i></i></span><span class="marks" data-i="rpm"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></span></div>
+      <div class="face f2"><svg viewBox="0 0 240 240"><defs><radialGradient id="disc"><stop offset=".55" stop-color="#0a0d12" stop-opacity=".62"/><stop offset="1" stop-color="#0a0d12" stop-opacity=".28"/></radialGradient></defs><circle cx="120" cy="120" r="112" fill="url(#disc)"/>
+<g data-i="fuel" class="low2" id="af"><path d="M33.7 185A108 108 0 0 0 103.1 226.7" stroke="#ffffff38" stroke-width="6"/><path class="v" pathLength="1" d="M33.7 185A108 108 0 0 0 103.1 226.7" stroke="currentColor" stroke-width="6"/><path transform="translate(66.7 187.4) scale(.68)" fill="currentColor" d="M4 3h10v9h2a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V9l-3-3 1.400-1.400L22 8.200V18a3 3 0 0 1-6 0v-4h-2v8H4zm2 2v5h6V5z"/></g>
+<g data-i="engine" id="ae"><path d="M206.3 185A108 108 0 0 1 136.9 226.7" stroke="#ffffff38" stroke-width="6"/><path class="v" pathLength="1" d="M206.3 185A108 108 0 0 1 136.9 226.7" stroke="currentColor" stroke-width="6"/><path transform="translate(157.3 187.4) scale(.68)" fill="currentColor" d="M8 5h7v2h-2.500v2H16l3 3h1v-2h2v8h-2v-2h-1l-2 3H9l-3-3H4v3H2v-8h2v3h2V9h4V7H8z"/></g>
+<g data-i="rpm"><g class="nums"><text x="56.8" y="160.5">0</text><text x="47" y="124">1</text><text x="56.8" y="87.5">2</text><text x="83.5" y="60.8">3</text><text x="120" y="51">4</text><text x="156.5" y="60.8">5</text><text x="183.2" y="87.5">6</text><text x="193" y="124">7</text><text x="183.2" y="160.5" fill="#ff8a80">8</text></g><path d="M36.9 168.0L47.3 162.0M31.3 156.7L36.9 154.4M27.3 144.8L33.1 143.3M24.8 132.5L30.8 131.7M24.0 120.0L36.0 120.0M24.8 107.5L30.8 108.3M27.3 95.2L33.1 96.7M31.3 83.3L36.9 85.6M36.9 72.0L47.3 78.0M43.8 61.6L48.6 65.2M52.1 52.1L56.4 56.4M61.6 43.8L65.2 48.6M72.0 36.9L78.0 47.3M83.3 31.3L85.6 36.9M95.2 27.3L96.7 33.1M107.5 24.8L108.3 30.8M120.0 24.0L120.0 36.0M132.5 24.8L131.7 30.8M144.8 27.3L143.3 33.1M156.7 31.3L154.4 36.9M168.0 36.9L162.0 47.3M178.4 43.8L174.8 48.6M187.9 52.1L183.6 56.4M196.2 61.6L191.4 65.2M203.1 72.0L192.7 78.0M208.7 83.3L203.1 85.6M212.7 95.2L206.9 96.7M215.2 107.5L209.2 108.3M216.0 120.0L204.0 120.0M215.2 132.5L209.2 131.7M212.7 144.8L206.9 143.3M208.7 156.7L203.1 154.4M203.1 168.0L192.7 162.0" stroke="#ffffff80" stroke-width="1.5"/><path d="M26.47 174.00A108 108 0 1 1 213.53 174.00" stroke="#ffffff38" stroke-width="6"/><path d="M227.98 122.26A108 108 0 0 1 213.53 174.00" stroke="#ff5a4d" stroke-width="6" opacity=".6"/><path class="sweep" pathLength="1" d="M26.47 174.00A108 108 0 1 1 213.53 174.00" stroke="var(--c)" stroke-width="6" stroke-dasharray="0 2"/><g id="tip"><path d="M205 120H237" stroke="#fff" stroke-width="3"/></g></g></svg><div class="mid"><span class="num" data-i="speed"></span><span class="unit soft" data-i="speed"></span></div><span class="gear" data-i="gear"></span></div>
+      <div class="face f3"><div class="top"><span class="gear" data-i="gear"></span><span class="num" data-i="speed"></span><span class="unit" data-i="speed"></span></div><div class="tape" data-i="speed"><div></div></div><span class="line rpm" data-i="rpm"><i></i></span></div>
+      <div id="air" data-i="alt"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" stroke="#ffffff66" stroke-width="2"/><path id="hz" d="M6 24h12l6 5 6-5h12" stroke="#fff" stroke-width="2.500"/></svg><span><b id="alt"></b><br><span class="soft">Altitude</span></span></div>
+      <div id="cargo">
+      <div data-i="belt" class="low"><svg viewBox="0 0 24 24"><path d="M12 2a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7zM6 22v-6c0-3 2-5 4-5h.500L18 20v2h-3L8.500 14v8zM13.500 11c2.500 0 4.500 2 4.500 5v1z"/></svg>Seatbelt off</div>
+      <div data-i="engine"><svg viewBox="0 0 24 24"><path d="M8 5h7v2h-2.500v2H16l3 3h1v-2h2v8h-2v-2h-1l-2 3H9l-3-3H4v3H2v-8h2v3h2V9h4V7H8z"/></svg><span class="line"><i></i></span></div>
+      <div data-i="fuel"><svg viewBox="0 0 24 24"><path d="M4 3h10v9h2a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V9l-3-3 1.400-1.400L22 8.200V18a3 3 0 0 1-6 0v-4h-2v8H4zm2 2v5h6V5z"/></svg><span class="line"><i></i></span></div>
+      <div data-i="nitro"><svg viewBox="0 0 24 24"><path d="M10 2h4v3h-1v1.200a5 5 0 0 1 4 4.800v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a5 5 0 0 1 4-4.800V5h-1z"/></svg><span class="line"><i></i></span></div>
+    </div><div id="more"><span data-i="miles"></span><span data-i="lights"><svg id="sl" viewBox="0 0 24 24"><path d="M2 12 12 4v5h10v6H12v5z"/></svg><svg class="beam" id="hb" viewBox="0 0 24 24"><path d="M12 5c-6 0-9 3-9 7s3 7 9 7zM14 6h8v2h-8zM14 11h8v2h-8zM14 16h8v2h-8z"/></svg><svg id="sr" viewBox="0 0 24 24"><path d="M22 12 12 4v5H2v6h10v5z"/></svg></span>
+    </div></div>
+  </div>
+<aside id="set" hidden aria-label="HUD settings">
+  <header><h1>HUD settings</h1><button class="btn" id="close">Close</button></header>
+  <div class="row"><label for="all">Size of everything</label><input id="all" type="range" min="70" max="140"></div>
+  <div class="row"><label for="col">Color</label><select id="col"><option value="">Follows your job</option><option value="#e8edf1">White</option><option value="#5aa2ff">Blue</option><option value="#ff6054">Red</option><option value="#ffb84d">Amber</option><option value="#6fce8b">Green</option></select></div>
+  <div class="row"><label for="speedo">Speedometer</label><select id="speedo"><option value="clean">Clean</option><option value="round">Round</option><option value="wide">Moving strip</option></select></div>
+  <div class="row"><label for="lifeSel">Health and armor</label><select id="lifeSel"><option value="lines">Lines</option><option value="blocks">Blocks</option><option value="rings">Rings</option></select></div>
+  <div class="row"><label for="unit">Speed in</label><select id="unit"><option>mph</option><option>km/h</option></select></div>
+  <div class="row"><label for="nmode">Notifications</label><select id="nmode"><option value="on">On</option><option value="big">Only warnings and errors</option><option value="off">Off</option></select></div>
+  <div class="row"><label for="ding">Notification sound</label><input id="ding" type="checkbox"></div>
+  <div class="row"><label for="dark">Darken the corners</label><input id="dark" type="checkbox"></div>
+  <div class="two"><button class="btn main" id="move">Move and resize things</button></div>
+  <div id="list"></div>
+  <h2>If the frame doesn't sit right on the minimap</h2>
+  <div class="row"><label for="fx">Map left or right</label><input id="fx" type="range" min="-6" max="6" step=".1"></div>
+  <div class="row"><label for="fy">Map up or down</label><input id="fy" type="range" min="-6" max="6" step=".1"></div>
+  <div class="row"><label for="fw">Map width</label><input id="fw" type="range" min="80" max="120" step=".5"></div>
+  <div class="row"><label for="fh">Map height</label><input id="fh" type="range" min="80" max="120" step=".5"></div>
+  <div class="two"><button class="btn" id="reset">Put everything back</button></div>
+</aside>
+<div id="tools" hidden><h1>Move things</h1><p id="hint2">Drag any piece, or click one and use the arrow keys.</p><label><span id="oneName"></span><input id="size" type="range" min="60" max="170"></label><div class="two"><button class="btn" id="back">Put this one back</button><button class="btn main" id="done">Done</button></div></div>
+<script src="hud.js"></script>
+</body>
+</html>
