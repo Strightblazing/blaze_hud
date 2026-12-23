@@ -35,6 +35,8 @@ Updating ox_lib removes these lines. Put them back after an update (Blaze HUD pr
 Qbox and QBCore notifications go through ox_lib, so they are covered too. A script that calls `lation_ui` directly is not:
 set that script's own notify option to `ox_lib`.
 
+Each type has its own color and sound (`Config.notify.types`). `/notifytest` shows and plays all of them.
+
 ## For players
 
 - `/hud` opens the settings: every piece can be turned on, off, moved and resized

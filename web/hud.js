@@ -189,10 +189,12 @@ $('close').onclick = close;
 addEventListener('keydown', e => { if (e.key === 'Escape' && menu) edit ? stopEdit() : close(); });
 
 /* ---------- notifications ---------- */
-const KIND = { info: ['#e8edf1', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.3 5h2.6v2.6h-2.6zm0 4h2.6v6h-2.6z'], success: ['#6fce8b', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 14.5-4-4L8 11l2.5 2.5L16 8l1.5 1.5z'], warning: ['#ffb84d', 'M12 2 1 21h22zm-1.2 7h2.4v6h-2.4zm0 7.5h2.4V19h-2.4z'], error: ['#ff5a4d', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.5 13-1.5 1.5-3-3-3 3L7.5 15l3-3-3-3L9 7.5l3 3 3-3L16.500 9l-3 3z'] };
+const KIND = { info: ['#5aa2ff', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.3 5h2.6v2.6h-2.6zm0 4h2.6v6h-2.6z'], success: ['#6fce8b', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 14.5-4-4L8 11l2.5 2.5L16 8l1.5 1.5z'], warning: ['#ffb84d', 'M12 2 1 21h22zm-1.2 7h2.4v6h-2.4zm0 7.5h2.4V19h-2.4z'], error: ['#ff5a4d', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.5 13-1.5 1.5-3-3-3 3L7.5 15l3-3-3-3L9 7.5l3 3 3-3L16.500 9l-3 3z'] };
 const list = $('notes').firstElementChild; let live = [], audio;
-function ding(type) {
+function ding(type, sound) {
   if (!P.ding) return;
+  if (GAME) return post('sound', { type, sound });
+  // in a browser there are no GTA sounds: a stand-in
   try {
     audio ||= new AudioContext(); if (audio.state === 'suspended') audio.resume(); const t = audio.currentTime;
     ({ error: [330, 247], warning: [440, 440], success: [523, 784] }[type] || [659]).forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(), at = t + i * .09; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.06, at + .01); g.gain.exponentialRampToValueAtTime(.0001, at + .5); o.connect(g).connect(audio.destination); o.start(at); o.stop(at + .55); });
@@ -201,8 +203,8 @@ function ding(type) {
 /* ox_lib texts may have **bold** and line breaks. Built from text, never as HTML, so nobody can sneak code in */
 function write(e, t) { e.textContent = ''; String(t).replace(/<br\s*\/?>/gi, '\n').split('\n').forEach((l, i) => { if (i) e.append(document.createElement('br')); l.trim().split(/\*\*(.+?)\*\*/).forEach((s, j) => { if (!s) return; if (j % 2) { const b = document.createElement('strong'); b.textContent = s; e.append(b); } else e.append(s); }); }); }
 function drop(n) { clearTimeout(n.timer); live = live.filter(x => x !== n); n.el.classList.add('off'); setTimeout(() => n.el.remove(), 420); }
-function notify({ id, type = 'info', title, text: words, time = 5000, quiet }) {
-  if (P.notes === 'off' || P.notes === 'big' && type !== 'warning' && type !== 'error') return;
+function notify({ id, type = 'info', title, text: words, time = 5000, quiet, sound, force }) {
+  if (!force && (P.notes === 'off' || P.notes === 'big' && type !== 'warning' && type !== 'error')) return;
   if (!KIND[type]) type = 'info';
   const same = type + '|' + (title || '') + '|' + (words || ''), key = id || same;
   let n = live.find(x => x.key === key || x.same === same);
@@ -215,8 +217,12 @@ function notify({ id, type = 'info', title, text: words, time = 5000, quiet }) {
   b.hidden = !title; p.hidden = !words; write(b, title || ''); write(p, words || '');
   x.hidden = n.count < 2; x.textContent = 'x' + n.count; t.replaceWith(t.cloneNode());
   clearTimeout(n.timer); n.timer = setTimeout(() => drop(n), time);
-  if (!quiet) ding(type);
+  if (!quiet) ding(type, sound);
 }
+
+const SAMPLES = [['info', 'Info', 'Your shift starts in 5 minutes.'], ['success', 'Success', 'Your vehicle is parked.'], ['warning', 'Warning', 'You are low on fuel.'], ['error', 'Error', 'You don\'t have enough cash.']];
+function samples() { SAMPLES.forEach(([type, title, words], i) => setTimeout(() => notify({ id: 'sample-' + type, type, title, text: words, time: 8000, force: true }), i * 900)); }
+$('try').onclick = samples;
 
 /* ---------- messages from the game ---------- */
 const pay = $('paid'); let paid = 0;
@@ -237,11 +243,11 @@ const ON = {
   look(d) { if ('heading' in d) S.heading = d.heading; if ('talk' in d) { S.voice = d.talk; soon(); } else smooth(); },
   gun(d) { G = { ...G, ...d }; S.gun = G.on ? G : null; soon(); },
   menu(d) { menu = d.on; if (menu) form(); else stopEdit(); draw(); },
-  notify,
+  notify, samples,
 };
 let G = {};
 addEventListener('message', ({ data: m }) => { if (m && ON[m.action]) ON[m.action](m.data || {}); });
 addEventListener('resize', () => { mapSent = ''; settle(); });
-post('ready').then(r => { Object.assign(START, r.start); most = r.most || 4; P = load(r.prefs); mapSent = ''; draw(); placeMap(); });
+post('ready').then(r => { Object.assign(START, r.start); most = r.most || 4; for (const k in r.colors || {}) if (KIND[k]) KIND[k][0] = r.colors[k]; P = load(r.prefs); mapSent = ''; draw(); placeMap(); });
 draw();
 }

@@ -17,6 +17,16 @@ Config.notify = {
     group = 'group.admin', -- who may use it
     time = 5000,           -- how long one stays, when the script that sent it doesn't say (1000 = 1 second)
     most = 4,              -- how many at once
+    test = 'notifytest',   -- command that shows one of each, with its sound
+
+    -- The color and sound of each type. The sounds are GTA's own (set = the group it is in, name = the sound).
+    -- A script that sends its own sound with a notification gets that one instead.
+    types = {
+        info    = { color = '#5aa2ff', sound = { set = 'Phone_SoundSet_Default', name = 'Menu_Accept' } },
+        success = { color = '#6fce8b', sound = { set = 'DLC_HEIST_HACKING_SNAKE_SOUNDS', name = 'Click' } },
+        warning = { color = '#ffb84d', sound = { set = 'HUD_DEATHMATCH_SOUNDSET', name = 'DELETE' } },
+        error   = { color = '#ff5a4d', sound = { set = 'HUD_AWARDS', name = 'CHALLENGE_UNLOCKED' } },
+    },
 }
 
 -- What players start with. Each player can change it all in the HUD settings.

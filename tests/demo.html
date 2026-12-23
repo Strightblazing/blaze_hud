@@ -12,4 +12,8 @@ document.getElementById('f').onload = () => {
   send('car', { fuel: 52, engine: 81, nitro: 62, belt: true, beam: true, left: true, right: false, air: false, bike: false, miles: 31077.4 });
   send('drive', { on: true, speed: 44.7, rpm: .72, gear: '4', pitch: 0, roll: 0, high: 0 }); send('look', { heading: 318, talk: 'radio' });
 };
+</script><style>#b{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#b button{font:600 16px "Segoe UI",sans-serif;padding:12px 18px;border:0;border-radius:6px;background:#0c1015e0;color:#fff;cursor:pointer}</style>
+<div id="b"></div><script>
+const one = { Info: 'Your shift starts in 5 minutes.', Success: 'Your vehicle is parked.', Warning: 'You are low on fuel.', Error: 'You don\'t have enough cash.' };
+for (const k of ['All of them', ...Object.keys(one)]) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => one[k] ? send('notify', { type: k.toLowerCase(), title: k, text: one[k], time: 8000 }) : send('samples', {}); document.getElementById('b').append(b); }
 </script></body></html>

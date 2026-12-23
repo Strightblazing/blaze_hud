@@ -121,6 +121,11 @@ ok(c.exp.takeNotify({ title = 'Hi', description = 'There', type = 'inform', dura
 e.GlobalState.blazeNotifies = 'old' local n = #notes ok(c.exp.takeNotify({ title = 'Hi' }) == false and #notes == n, 'switch on old: leaves them alone')
 ok(c.exp.notify({ message = 'Direct' }) and notes[#notes].text == 'Direct', 'exports.blaze_hud:notify always works') ok(c.exp.notify({}) == false and c.exp.notify(nil) == false, 'empty ones are refused')
 
+local played = {} e.GetSoundId = function() return 1 end e.ReleaseSoundId = function() end e.PlaySoundFrontend = function(_, n, s) played[#played + 1] = s .. ':' .. n end
+for _, k in ipairs({ 'info', 'success', 'warning', 'error', 'nonsense' }) do c.nui.sound({ type = k }, function() end) end
+local seen, differ = {}, true for _, p in ipairs(played) do if seen[p] then differ = false end seen[p] = true end ok(#played == 4 and differ, 'every type has its own sound')
+c.exp.notify({ title = 'x', sound = { set = 'S', name = 'N' } }) ok(notes[#notes].sound.name == 'N', 'a script can bring its own sound') c.nui.sound({ type = 'info', sound = { set = 'S', name = 'N' } }, function() end) ok(played[5] == 'S:N', 'and that one plays')
+
 -- ===================== the server =====================
 local s, x = world() local cmd
 x.lib = { addCommand = function(name, opt, f) cmd = f ok(name == 'notifies' and opt.restricted == 'group.admin', 'only admins') end }

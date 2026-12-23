@@ -15,7 +15,9 @@ end
 RegisterNUICallback('ready', function(_, cb)
     H.forget()
     H.ui = true
-    cb({ prefs = H.prefs, start = Config.start, most = Config.notify.most })
+    local colors = {}
+    for name, t in pairs(Config.notify.types) do colors[name] = t.color end
+    cb({ prefs = H.prefs, start = Config.start, most = Config.notify.most, colors = colors })
     H.refresh()
 end)
 RegisterNUICallback('save', function(p, cb)
@@ -37,4 +39,5 @@ RegisterKeyMapping(Config.commands.settings, 'Open the HUD settings', 'keyboard'
 CreateThread(function()
     TriggerEvent('chat:addSuggestion', '/' .. Config.commands.settings, 'Open the HUD settings')
     TriggerEvent('chat:addSuggestion', '/' .. Config.commands.toggle, 'Hide or show your HUD')
+    TriggerEvent('chat:addSuggestion', '/' .. Config.notify.test, 'See and hear every kind of notification')
 end)
