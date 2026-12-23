@@ -46,7 +46,7 @@ local state = { isLoggedIn = true, proximity = { mode = 'Normal', index = 2, dis
 c.veh, c.alive = 0, true
 local bag = { fuel = 40.4, nitrous = 0, blazeMeters = 16093.4 }
 local pd = { job = { name = 'police', type = 'leo', label = 'Police', onduty = true, grade = { name = 'Sergeant', level = 3 } }, money = { cash = 100, bank = 2000 }, metadata = { hunger = 80, thirst = 60, callsign = '2L-14' } }
-c.other = { qbx_core = { GetPlayerData = function() return pd end }, ['jc-postal'] = { getPostal = function() return '382' end }, ox_inventory = { Search = function() return 51 end } } c.res['jc-postal'] = 'started'
+c.other = { qbx_core = { GetPlayerData = function() return pd end }, ['jc-postal'] = { getPostal = function() return '382' end }, ox_inventory = { Search = function(_, _, item) return c.carry and c.carry[item] or 51 end, getCurrentWeapon = function() return c.gun end } } c.res['jc-postal'] = 'started' c.res.ox_inventory = 'started'
 local const = { PlayerPedId = 1, PlayerId = 0, GetPlayerServerId = 42, GetEntityMaxHealth = 200, GetEntityHealth = 150, GetPedArmour = 40, IsPedSwimmingUnderWater = false, GetPlayerSprintStaminaRemaining = 10.0, IsEntityDead = false, GetLabelText = 'Mission Row', GetNameOfZone = 'X', GetClockHours = 20, GetClockMinutes = 5, GetFirstBlipInfoId = 9, DoesBlipExist = true, GetGpsBlipRouteLength = 1930, IsPauseMenuActive = false, GetRenderingCam = -1, GetPrevWeatherTypeHashName = hash('RAIN') - 0x100000000, GetEntitySpeed = 20.0, GetVehicleCurrentGear = 3, GetIsVehicleEngineRunning = true, GetVehicleClass = 0, GetVehicleCurrentRpm = 0.5, GetVehicleFuelLevel = 90.0, GetVehicleEngineHealth = 800.0, GetVehicleIndicatorLights = 1, VehToNet = 77, DoesEntityExist = true, NetworkGetEntityIsNetworked = true, GetPedInVehicleSeat = 1, MumbleIsPlayerTalking = false, GetSelectedPedWeapon = 5, GetMaxAmmoInClip = 17, GetWeapontypeGroup = 1, GetAmmoInPedWeapon = 65, IsPedArmed = true, GetAspectRatio = 16 / 9, GetSafeZoneSize = 1.0, RequestScaleformMovie = 1, CreateRuntimeTxd = 1, CreateRuntimeTextureFromImage = 1 }
 for k, v in pairs(const) do e[k] = function() return c.natives[k] == nil and v or c.natives[k] end end
 for _, k in ipairs({ 'BeginScaleformMovieMethod', 'ScaleformMovieMethodAddParamInt', 'EndScaleformMovieMethod', 'AddReplaceTexture', 'SetMinimapClipType', 'SetNuiFocus' }) do e[k] = function() end end
@@ -74,7 +74,17 @@ ok(st.job == 'Police' and st.rank == 'Sergeant' and st.sign == '2L-14' and st.du
 ok(st.cash == 100 and st.bank == 2000 and st.health == 50 and st.armor == 40 and st.hunger == 80 and st.stamina == 90, 'money and body')
 ok(screen.place.postal == '382' and screen.place.clock == '8:05 PM' and screen.place.weather == 'Rain' and screen.place.cross == 'Vespucci Blvd', 'postal, time, weather')
 ok(screen.look.heading == 90 and screen.marks.list == '90|#ffb84d', 'looking east, waypoint east: ' .. tostring(screen.marks.list))
-ok(screen.gun.on and screen.gun.clip == 14 and screen.gun.size == 17 and screen.gun.rest == 51, 'ammo') 
+ok(screen.gun.on and screen.gun.clip == 14 and screen.gun.size == 17 and screen.gun.rest == 51, 'ammo')
+local function hold(w, item) c.natives.GetSelectedPedWeapon = hash(w) - (hash(w) > 0x7FFFFFFF and 0x100000000 or 0) if item then item.hash, item.name, item.label, item.metadata = hash(w), w, w, item.metadata or {} end c.gun = item c.run(500) return screen.gun end
+local g = hold('WEAPON_PISTOL', { ammo = 'ammo-9' }) ok(g.on and g.clip == 14 and g.rest == 51 and g.percent == -1, 'pistol')
+g = hold('WEAPON_STUNGUN', { metadata = { cartridges = 1, durability = 99.9 } }) ok(not g.on, 'taser without the cartridge script: nothing')
+c.res.blaze_police_extras = 'started' c.carry = { taser_cartridge = 4, WEAPON_FLARE = 3 } g = hold('WEAPON_STUNGUN', { metadata = { cartridges = 1 } }) ok(g.on and g.clip == 1 and g.size == 2 and g.rest == 4, 'taser shows cartridges')
+g = hold('WEAPON_STUNGUN', {}) ok(g.on and g.clip == 0, 'empty taser')
+g = hold('WEAPON_PETROLCAN', { metadata = { durability = 72.4, ammo = 72.4 } }) ok(g.percent == 73, 'jerry can') g = hold('WEAPON_FIREEXTINGUISHER', { metadata = { durability = 0 } }) ok(g.on and g.percent == 0, 'empty extinguisher')
+g = hold('WEAPON_FLARE', { throwable = true }) ok(g.on and g.clip == 3 and g.size == 0 and g.percent == -1, 'things you throw')
+for _, w in ipairs({ 'WEAPON_FLASHLIGHT', 'WEAPON_RADAR', 'WEAPON_K12', 'WEAPON_KGDRIPTORCH', 'WEAPON_NIGHTSTICK', 'WEAPON_RAYPISTOL' }) do ok(not hold(w, { melee = 0 }).on, w .. ' shows nothing') end
+c.natives.GetWeapontypeGroup = hash('GROUP_STUNGUN') - 0x100000000 ok(not hold('WEAPON_STUNGUN').on, 'taser without ox_inventory: nothing') c.natives.GetWeapontypeGroup = nil
+c.caller = 'blaze_fuel' c.natives.IsPedArmed = false c.exp.setHeld({ label = 'Jerry Can', percent = 40 }) c.run(500) ok(screen.gun.on and screen.gun.percent == 40, 'something in your hand') c.caller = 'x' c.exp.setHeld(nil) c.run(500) ok(screen.gun.on, 'only its own script puts it away') c.caller = 'blaze_fuel' c.exp.setHeld(nil) c.run(500) ok(not screen.gun.on, 'put away') c.natives.IsPedArmed = nil 
 ok(screen.drive.on == false and screen.show.map, 'on foot: no speedometer, map on')
 c.veh = 5 c.run(3000)
 ok(screen.drive.on and screen.drive.speed == 20 and screen.drive.gear == '3' and screen.car.fuel == 40 and screen.car.engine == 80 and screen.car.belt and screen.car.left and not screen.car.right and screen.car.beam, 'vehicle')

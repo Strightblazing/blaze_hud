@@ -47,6 +47,12 @@ Config.hideInCameras = true  -- hide the HUD while a script shows its own camera
 
 Config.mileage = true       -- keep the mileage of owned vehicles (saved by blaze_hud itself, no database changes)
 
+-- Weapons that use loaded cartridges instead of ammo. loaded = the name in the item's metadata, spare = the item you reload with.
+-- Without that resource the weapon just shows nothing.
+Config.charges = {
+    WEAPON_STUNGUN = { resource = 'blaze_police_extras', loaded = 'cartridges', full = 2, spare = 'taser_cartridge' },
+}
+
 -- Where the postal comes from. The first one that runs is used.
 Config.postals = { 'jc-postal', 'jc-postals', 'nearest-postal' }
 

@@ -56,6 +56,9 @@ exports.blaze_hud:keepVehicle(true)         -- keep the speedometer and compass 
 exports.blaze_hud:notify({ title = 'Hi', description = 'Text', type = 'success', duration = 5000 })
 exports.blaze_hud:setMarker('my_call', coords, '#5aa2ff')   -- a diamond on the compass
 exports.blaze_hud:clearMarker('my_call')
+
+exports.blaze_hud:setHeld({ label = 'Pepper spray', percent = 80 })  -- something in your hand that is no weapon
+exports.blaze_hud:setHeld(nil)                                       -- put away
 ```
 
 From the server: `exports.blaze_hud:notify(source, { title = 'Hi', description = 'Text' })`

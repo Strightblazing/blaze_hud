@@ -84,8 +84,8 @@ function draw() {
   // ammo
   if (S.gun || edit) {
     const G = S.gun || { label: 'Pistol', clip: 12, size: 12, rest: 36, percent: -1 }, can = G.percent >= 0;
-    text($('gname'), G.label); text($('clip'), can ? G.percent + '%' : G.clip); text($('rest'), can ? '' : '/ ' + G.rest);
-    $('clip').style.color = !can && G.size > 3 && G.clip <= G.size * .2 ? '#ff5a4d' : '';
+    text($('gname'), G.label); text($('clip'), can ? G.percent + '%' : G.size ? G.clip : 'x' + G.clip); text($('rest'), can || !G.size ? '' : '/ ' + G.rest);
+    $('clip').style.color = (can ? G.percent <= 15 : G.size && (!G.clip || G.size > 3 && G.clip <= G.size * .2)) ? '#ff5a4d' : '';
     const n = can ? 20 : Math.min(30, G.size), full = can ? G.percent / 5 : G.size > 30 ? G.clip / G.size * 30 : G.clip, mag = $('mag');
     if (mag.childElementCount !== n) mag.innerHTML = '<i></i>'.repeat(n);
     [...mag.children].forEach((i, x) => i.className = x < Math.ceil(full) ? '' : 'e');
