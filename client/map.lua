@@ -58,6 +58,10 @@ CreateThread(function()
             BeginScaleformMovieMethod(movie, 'SETUP_HEALTH_ARMOUR')
             ScaleformMovieMethodAddParamInt(3)
             EndScaleformMovieMethod()
+            if (H.prefs.show or {}).trip ~= 'off' then -- GTA's own distance text: ours is already there
+                BeginScaleformMovieMethod(movie, 'HIDE_SATNAV')
+                EndScaleformMovieMethod()
+            end
             Wait(0)
         end
     end

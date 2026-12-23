@@ -109,6 +109,7 @@ function draw() {
   }
   const b = $('notes').getBoundingClientRect(), q = P.pos.notes || {};
   $('notes').classList.toggle('moved', !!(q.x || q.y)); $('notes').classList.toggle('up', b.top + b.height / 2 > innerHeight * .55); $('notes').classList.toggle('rt', b.left + b.width / 2 > innerWidth * .6);
+  hole();
   $('set').hidden = !menu || edit; $('tools').hidden = !edit;
   if (edit) { text($('oneName'), sel ? 'Size of ' + NAMES[sel].toLowerCase() : 'Click a piece to resize it'); $('size').disabled = $('back').disabled = !sel; $('size').value = (sel && P.pos[sel]?.k || 1) * 100; }
   smooth();
@@ -143,11 +144,21 @@ function smooth() { if (!run) run = requestAnimationFrame(frame); }
 
 /* ---------- the map: tell the game where the frame is ---------- */
 let mapSent = '', mapTimer;
+function mapRect() { // parts of the screen, 0 to 1
+  const k = P.all / 100 * (P.pos.map?.k || 1), vh = innerHeight / 100, w = 24.7 * k * vh, h = 20 * k * vh, q = P.pos.map || {};
+  const left = innerWidth * .016 + (q.x || 0) / 100 * innerWidth, bottom = 5.75 * vh - (q.y || 0) * vh, f = P.fix;
+  return { left: left / innerWidth + f.x / 100, bottom: bottom / innerHeight + f.y / 100, wide: w / innerWidth * f.w / 100, high: h / innerHeight * f.h / 100 };
+}
+/* the dark corners stay off the map, so it keeps its full brightness */
+function hole() {
+  if (!V.map) { $('shade').style.clipPath = ''; return; }
+  const r = mapRect(), W = innerWidth, H = innerHeight, x = r.left * W, y = (1 - r.bottom - r.high) * H, x2 = x + r.wide * W, y2 = (1 - r.bottom) * H;
+  $('shade').style.clipPath = `path(evenodd,"M0 0H${W}V${H}H0ZM${x} ${y}H${x2}V${y2}H${x}Z")`;
+}
 function placeMap() {
+  hole();
   clearTimeout(mapTimer); mapTimer = setTimeout(() => {
-    const e = $('map'), k = P.all / 100 * (P.pos.map?.k || 1), vh = innerHeight / 100, w = 24.7 * k * vh, h = 20 * k * vh, q = P.pos.map || {};
-    const left = innerWidth * .016 + (q.x || 0) / 100 * innerWidth, bottom = 5.75 * vh - (q.y || 0) * vh, f = P.fix;
-    const r = { left: left / innerWidth + f.x / 100, bottom: bottom / innerHeight + f.y / 100, wide: w / innerWidth * f.w / 100, high: h / innerHeight * f.h / 100 }, key = JSON.stringify(r);
+    const r = mapRect(), key = JSON.stringify(r);
     if (key !== mapSent) { mapSent = key; post('map', r); }
   }, 120);
 }
