@@ -109,6 +109,7 @@ function draw() {
   }
   const b = $('notes').getBoundingClientRect(), q = P.pos.notes || {};
   $('notes').classList.toggle('moved', !!(q.x || q.y)); $('notes').classList.toggle('up', b.top + b.height / 2 > innerHeight * .55); $('notes').classList.toggle('rt', b.left + b.width / 2 > innerWidth * .6);
+  $('map').classList.toggle('top', $('map').getBoundingClientRect().top < innerHeight * .04);
   hole();
   $('set').hidden = !menu || edit; $('tools').hidden = !edit;
   if (edit) { text($('oneName'), sel ? 'Size of ' + NAMES[sel].toLowerCase() : 'Click a piece to resize it'); $('size').disabled = $('back').disabled = !sel; $('size').value = (sel && P.pos[sel]?.k || 1) * 100; }
