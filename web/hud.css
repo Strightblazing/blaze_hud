@@ -15,7 +15,7 @@ button,select,input{font:inherit;color:inherit}
 .soft{color:#dfe4e8}
 .line{display:block;height:.22em;background:#ffffff38;box-shadow:0 0 .4em #0008;overflow:hidden}
 .line i{display:block;height:100%;width:100%;background:#fff;transform-origin:0 0;transition:transform .35s,background .3s}
-#map{left:1.6vw;bottom:5.75vh;width:calc(24.7*var(--u));height:calc(20*var(--u));border-left:max(2px,calc(.33*var(--u))) solid var(--c);box-shadow:0 0 0 max(2px,.16em) #000}
+#map{left:1.6vw;bottom:5.75vh;width:calc(24.7*var(--u));height:calc(20*var(--u));box-shadow:0 0 0 max(2px,.16em) #000}
 #map .trip{position:absolute;left:0;right:0;bottom:calc(100% + .45em);display:flex;align-items:center;gap:.5em;padding:0 .1em}
 #map .trip svg{width:1.15em;height:1.15em;fill:#ffb84d}
 #map .trip span{margin-left:auto}
