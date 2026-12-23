@@ -6,10 +6,11 @@ local function pct(v) return max(0, min(100, floor((tonumber(v) or 0) + 0.5))) e
 
 -- ---------- you ----------
 local function readPlayer()
-    if GetResourceState('qbx_core') == 'started' then
+    local core = Config.framework
+    if core ~= 'qb-core' and GetResourceState('qbx_core') == 'started' then
         local ok, d = pcall(function() return exports.qbx_core:GetPlayerData() end)
         if ok and type(d) == 'table' then PD = d end
-    elseif GetResourceState('qb-core') == 'started' then
+    elseif core ~= 'qbx_core' and GetResourceState('qb-core') == 'started' then
         local ok, d = pcall(function() return exports['qb-core']:GetCoreObject().Functions.GetPlayerData() end)
         if ok and type(d) == 'table' then PD = d end
     end
@@ -50,30 +51,23 @@ end
 local WEATHER = {}
 for name, label in pairs({ CLEAR = 'Clear', EXTRASUNNY = 'Sunny', CLOUDS = 'Cloudy', OVERCAST = 'Overcast', RAIN = 'Rain', CLEARING = 'Light rain', THUNDER = 'Thunder', SMOG = 'Smog', FOGGY = 'Fog', XMAS = 'Snow', SNOW = 'Snow', SNOWLIGHT = 'Light snow', BLIZZARD = 'Blizzard', NEUTRAL = 'Clear', HALLOWEEN = 'Spooky' }) do WEATHER[joaat(name) & 0xFFFFFFFF] = label end
 
-local postalFrom, postalWait = nil, 0
+local POSTALS, postalFrom, postalWait = { 'jc-postal', 'jc-postals', 'nearest-postal' }, nil, 0
+local GETS = { 'getPostal', 'GetPostal', 'getNearestPostal' }
 local function clean(v)
     if type(v) == 'table' then v = v.code or v.postal end
     if type(v) == 'number' or type(v) == 'string' and v ~= '' then return tostring(v) end
 end
 local function postal()
-    local v = clean(LocalPlayer.state.postal)
+    local set = Config.postal
+    if set == 'off' then return '' end
+    if set ~= 'auto' then return clean(H.ask(set, GETS)) or '' end
+    local v = clean(LocalPlayer.state.postal) or postalFrom and clean(H.ask(postalFrom, GETS))
     if v then return v end
-    if postalFrom then
-        local ok, p = pcall(postalFrom)
-        if ok then return clean(p) or '' end
-        postalFrom = nil
-    end
     if GetGameTimer() < postalWait then return '' end
-    postalWait = GetGameTimer() + 30000
-    for _, res in ipairs(Config.postals) do
-        if GetResourceState(res) == 'started' then
-            for _, name in ipairs({ 'getPostal', 'GetPostal', 'getNearestPostal' }) do
-                local get = function() return exports[res][name](nil) end
-                local ok, p = pcall(get)
-                p = ok and clean(p)
-                if p then postalFrom = get return p end
-            end
-        end
+    postalWait = GetGameTimer() + 30000 -- none found: look again later
+    for _, res in ipairs(POSTALS) do
+        v = clean(H.ask(res, GETS))
+        if v then postalFrom = res return v end
     end
     return ''
 end
@@ -86,7 +80,7 @@ local function place()
     H.push('place', {
         street = GetStreetNameFromHashKey(a), cross = b and b ~= 0 and GetStreetNameFromHashKey(b) or '',
         zone = zone ~= 'NULL' and zone or '', postal = postal(),
-        clock = ('%d:%02d %s'):format((h + 11) % 12 + 1, m, h < 12 and 'AM' or 'PM'),
+        clock = Config.clock == 24 and ('%02d:%02d'):format(h, m) or ('%d:%02d %s'):format((h + 11) % 12 + 1, m, h < 12 and 'AM' or 'PM'),
         weather = WEATHER[GetPrevWeatherTypeHashName() & 0xFFFFFFFF] or '',
     })
 end
@@ -130,13 +124,24 @@ end
 
 -- ---------- your vehicle ----------
 local NOBELT = { [8] = true, [13] = true, [14] = true, [15] = true, [16] = true, [21] = true }
+local BELTS = { 'HasSeatbelt', 'hasSeatbelt', 'isSeatbeltOn', 'IsSeatbeltOn' }
 local function belted()
-    local st = LocalPlayer.state
-    if GetResourceState('mst_seatbelt') == 'started' then
-        local ok, on = pcall(function() return exports.mst_seatbelt:HasSeatbelt() end)
-        if ok and type(on) == 'boolean' then return on or st.harness and true or false end
+    local st, set = LocalPlayer.state, Config.seatbelt
+    if set == 'off' then return true end -- no warning
+    if set ~= 'state' then
+        local on = H.ask(set == 'auto' and 'mst_seatbelt' or set, BELTS)
+        if type(on) == 'boolean' then return on or st.harness and true or false end
     end
     return (st.seatbelt or st.harness) and true or false
+end
+local TANKS = { 'GetFuel', 'getFuel' }
+local function fuelOf(veh, st)
+    local set = Config.fuel
+    if set ~= 'auto' and set ~= 'off' then
+        local v = tonumber(H.ask(set, TANKS, veh))
+        if v then return v end
+    end
+    return tonumber(st.fuel) or GetVehicleFuelLevel(veh)
 end
 local driven, sentAt = 0.0, 0
 local function flush(veh)
@@ -151,7 +156,7 @@ local function vehicleSlow(veh)
     local _, low, high = GetVehicleLightsState(veh)
     local blink = GetVehicleIndicatorLights(veh)
     H.push('car', {
-        fuel = pct(st.fuel or GetVehicleFuelLevel(veh)), engine = pct(GetVehicleEngineHealth(veh) / 10), nitro = pct(st.nitrous or 0),
+        fuel = pct(fuelOf(veh, st)), engine = pct(GetVehicleEngineHealth(veh) / 10), nitro = pct(st.nitrous or 0),
         belt = not NOBELT[class] and not belted(), beam = (low == 1 or low == true or high == 1 or high == true),
         left = blink == 1 or blink == 3, right = blink == 2 or blink == 3,
         air = class == 15 or class == 16, bike = class == 13,
@@ -159,11 +164,11 @@ local function vehicleSlow(veh)
     })
 end
 local function vehicleFast(veh)
-    local speed, gear = GetEntitySpeed(veh), GetVehicleCurrentGear(veh)
+    local speed, gear, class = GetEntitySpeed(veh), GetVehicleCurrentGear(veh), GetVehicleClass(veh)
     local on = GetIsVehicleEngineRunning(veh)
-    local air = GetVehicleClass(veh) == 15 or GetVehicleClass(veh) == 16
+    local air = class == 15 or class == 16
     H.push('drive', {
-        on = on or GetVehicleClass(veh) == 13,
+        on = on or class == 13,
         speed = floor(speed * 10) / 10, rpm = on and floor(GetVehicleCurrentRpm(veh) * 100) / 100 or 0,
         gear = not on and '' or speed < 0.3 and 'N' or gear == 0 and 'R' or tostring(gear),
         pitch = air and floor(GetEntityPitch(veh)) or 0, roll = air and floor(GetEntityRoll(veh)) or 0,
@@ -187,7 +192,7 @@ CreateThread(function()
     while true do
         if not H.ui or not H.carVisible() then Wait(300) else
             local veh = GetVehiclePedIsIn(PlayerPedId(), false)
-            if veh ~= was then if was ~= 0 then flush(was) end was = veh if veh ~= 0 and Config.mileage and NetworkGetEntityIsNetworked(veh) then TriggerServerEvent('blaze_hud:miles', VehToNet(veh)) end end
+            if veh ~= was then was = veh if veh ~= 0 and Config.mileage and NetworkGetEntityIsNetworked(veh) then TriggerServerEvent('blaze_hud:miles', VehToNet(veh)) end end
             if veh ~= 0 then vehicleFast(veh) else H.push('drive', { on = false }) end
             H.push('look', { talk = radio and 'radio' or MumbleIsPlayerTalking(PlayerId()) and 'talk' or '' })
             Wait(veh ~= 0 and 60 or 100)
@@ -196,18 +201,20 @@ CreateThread(function()
 end)
 
 CreateThread(function()
-    local n, at = 0, GetGameTimer()
+    local n, at, car = 0, GetGameTimer(), 0 -- car = the one you drive, so the mileage never lands on another one
     while true do
         Wait(300)
         local now = GetGameTimer()
         local veh = GetVehiclePedIsIn(PlayerPedId(), false)
-        if Config.mileage and veh ~= 0 and GetPedInVehicleSeat(veh, -1) == PlayerPedId() then
+        local mine = Config.mileage and veh ~= 0 and GetPedInVehicleSeat(veh, -1) == PlayerPedId() and veh or 0
+        if mine ~= car then flush(car) car = mine end
+        if mine ~= 0 then
             driven = driven + GetEntitySpeed(veh) * (now - at) / 1000
             if now - sentAt > 30000 then flush(veh) end
         end
         at = now
         if H.ui and H.carVisible() then
-            if n % 7 == 0 then readPlayer() end -- in case an event was missed
+            if n % (PD.job and 34 or 7) == 0 then readPlayer() end -- in case an event was missed
             stats()
             if veh ~= 0 then vehicleSlow(veh) end
             bearings()

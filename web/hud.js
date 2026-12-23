@@ -24,13 +24,13 @@ for (let d = -180; d <= 540; d += 15) { const n = (d + 360) % 360, m = { 0: 'N',
 $('strip').innerHTML = tape + '<div id="mks" data-i="marks"></div>';
 
 /* ---------- what each player picked ---------- */
-let START = { speedo: 'round', life: 'rings', unit: 'mph', map: 'on' }, most = 4;
-const fresh = () => ({ all: 100, notes: 'on', ding: true, speedo: START.speedo, life: START.life, unit: START.unit, map: START.map, col: '', dark: true, fix: { x: 0, y: 0, w: 100, h: 100 }, show: { armor: 'need', hunger: 'need', thirst: 'need', stamina: 'need', stress: 'need', engine: 'need' }, pos: {} });
-let P = fresh();
+let START = { speedo: 'round', life: 'rings', unit: 'mph', map: 'on', size: 100, dark: true, notifications: 'on', sound: true, show: {} }, most = 4, never = [], sign = '$';
+const fresh = () => ({ all: num(START.size, 70, 140, 100), notes: one(START.notifications, ['on', 'big', 'off'], 'on'), ding: START.sound !== false, speedo: START.speedo, life: START.life, unit: START.unit, map: START.map, col: '', dark: START.dark !== false, fix: { x: 0, y: 0, w: 100, h: 100 }, show: { armor: 'need', hunger: 'need', thirst: 'need', stamina: 'need', stress: 'need', engine: 'need', ...START.show }, pos: {} });
 const one = (v, list, def) => list.includes(v) ? v : def, num = (v, lo, hi, def) => Number.isFinite(+v) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, +v)) : def;
+let P = fresh();
 function load(raw) { // only takes what makes sense, so a broken save can't break the HUD
   const f = fresh(); raw = raw && typeof raw === 'object' ? raw : {};
-  const o = { all: num(raw.all, 70, 140, 100), notes: one(raw.notes, ['on', 'big', 'off'], f.notes), ding: raw.ding !== false, dark: raw.dark !== false, speedo: one(raw.speedo, ['clean', 'round', 'wide'], f.speedo), life: one(raw.life, ['lines', 'blocks', 'rings'], f.life), unit: one(raw.unit, ['mph', 'km/h'], f.unit), map: one(raw.map, ['on', 'car', 'off'], f.map), col: /^#[0-9a-f]{6}$/i.test(raw.col) ? raw.col : '', fix: {}, show: { ...f.show }, pos: {} };
+  const o = { all: num(raw.all, 70, 140, f.all), notes: one(raw.notes, ['on', 'big', 'off'], f.notes), ding: raw.ding ?? f.ding, dark: raw.dark ?? f.dark, speedo: one(raw.speedo, ['clean', 'round', 'wide'], f.speedo), life: one(raw.life, ['lines', 'blocks', 'rings'], f.life), unit: one(raw.unit, ['mph', 'km/h'], f.unit), map: one(raw.map, ['on', 'car', 'off'], f.map), col: /^#[0-9a-f]{6}$/i.test(raw.col) ? raw.col : '', fix: {}, show: { ...f.show }, pos: {} };
   const x = raw.fix || {}; o.fix = { x: num(x.x, -6, 6, 0), y: num(x.y, -6, 6, 0), w: num(x.w, 80, 120, 100), h: num(x.h, 80, 120, 100) };
   for (const g of Object.values(GROUPS)) for (const k in g) { const v = raw.show?.[k]; if (v === 'on' || v === 'off' || v === 'need' && SMART.includes(k)) o.show[k] = v; }
   for (const id in NAMES) { const q = raw.pos?.[id]; if (q) o.pos[id] = { k: num(q.k, .6, 1.7, 1), x: num(q.x, -100, 100, 0), y: num(q.y, -100, 100, 0) }; }
@@ -42,13 +42,14 @@ let saver; const save = () => { clearTimeout(saver); saver = setTimeout(() => po
 const S = { login: false, health: 100, armor: 0, hunger: 100, thirst: 100, stamina: 100, stress: 0, fuel: 100, engine: 100, nitro: 0, voice: '' };
 const V = { hud: false, car: false, map: false, notes: true, low: false };
 let edit = false, sel = null, marks = '', tapeFor = '';
-const cash = n => (n < 0 ? '-$' : '$') + Math.abs(n || 0).toLocaleString('en-US');
+const cash = n => (n < 0 ? '-' : '') + sign + Math.abs(n || 0).toLocaleString('en-US');
 const dist = m => P.unit === 'mph' ? (m < 305 ? Math.round(m * 3.281 / 25) * 25 + ' ft' : (m / 1609.34).toFixed(1) + ' mi') : (m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km');
 const text = (e, t) => { t = String(t ?? ''); if (e.textContent !== t) e.textContent = t; };
-const part = k => hud.querySelector(`[data-i=${k}]`);
+const items = [...hud.querySelectorAll('[data-i]')], parts = Object.fromEntries(items.map(e => [e.dataset.i, e])), part = k => parts[k];
+let measured = ''; // measuring the screen is slow: only when something moved
 
 function draw() {
-  const mode = k => k === 'map' ? (P.map === 'off' ? 'off' : 'on') : P.show[k] || 'on', big = $('car');
+  const mode = k => never.includes(k) ? 'off' : k === 'map' ? (P.map === 'off' ? 'off' : 'on') : P.show[k] || 'on', big = $('car');
   body.style.setProperty('--c', P.col || S.color || '#e8edf1'); body.style.setProperty('--s', P.all / 100);
   body.className = [edit && 'edit', drag && 'dragging', (!P.dark || !V.hud) && 'noshade', V.low && 'low', P.life].filter(Boolean).join(' ');
   for (const k of ['job', 'rank', 'sign', 'duty']) text(part(k), S[k]);
@@ -56,7 +57,7 @@ function draw() {
   text(part('clock'), S.clock); text(part('weather'), S.weather); text($('sid'), S.id); text($('cash'), cash(S.cash)); text($('bank'), cash(S.bank));
   const words = { job: S.job, rank: S.rank, sign: S.sign, duty: S.duty, cross: S.cross, zone: S.zone, postal: S.postal, weather: S.weather, street: S.street };
   const vis = {};
-  for (const e of hud.querySelectorAll('[data-i]')) {
+  for (const e of items) {
     const k = e.dataset.i; let on = mode(k) === 'on' || mode(k) === 'need' && (edit || NEED[k](S[k]));
     if (k in words && !words[k]) on = false;
     if (k === 'belt' && !S.belt && !edit || k === 'nitro' && !S.nitro && !edit || k === 'weapon' && !S.gun && !edit) on = false;
@@ -78,7 +79,7 @@ function draw() {
   text($('vt'), S.voice === 'radio' ? 'Radio' + (S.channel ? ', channel ' + S.channel : '') : S.voice === 'talk' ? 'Talking' + (S.range ? ', ' + S.range.toLowerCase() : '') : S.range || '');
   // the way
   $('turn').setAttribute('d', TURN[S.turn] || TURN[5]);
-  text($('nx'), S.next > 0 && TURN[S.turn] && S.turn !== 1 ? dist(S.next) : ''); text($('far'), S.trip ? `${dist(S.far)}, ${S.mins} min` : '');
+  text($('nx'), S.next > 0 && TURN[S.turn] && S.turn !== 1 && S.turn !== 5 ? dist(S.next) : ''); text($('far'), S.trip ? `${dist(S.far)}, ${S.mins} min` : '');
   // compass markers
   if (marks !== S.marks) { marks = S.marks; const m = $('mks'); m.textContent = ''; for (const x of (marks || '').split(',').filter(Boolean)) { const [h, c] = x.split('|'); for (const o of [-360, 0, 360]) { if (+h + o < -180 || +h + o > 540) continue; const i = document.createElement('i'); i.className = 'mk'; i.style.left = (+h + o) * .2 + 'em'; i.style.background = c || 'var(--c)'; m.append(i); } } }
   // ammo
@@ -98,7 +99,7 @@ function draw() {
   for (const [id, k, m] of [['af', 'fuel', 25], ['ae', 'engine', 60]]) { const v = S[k] ?? 0; $(id).querySelector('.v').setAttribute('stroke-dasharray', v / 100 + ' 2'); $(id).style.color = v < m ? '#ffb84d' : '#fff'; }
   for (const u of document.querySelectorAll('.unit')) text(u, P.unit);
   // which pieces show
-  const up = { notes: V.notes && P.notes !== 'off', map: V.map, life: any('health', 'armor'), needs: any('hunger', 'thirst', 'stamina', 'stress'), place: any('street', 'cross', 'zone', 'postal'), voice: vis.voice, compass: vis.compass, who: any('job', 'rank', 'sign', 'duty'), money: any('cash', 'bank'), pid: any('id', 'clock', 'weather'), gun: vis.weapon, car: driving && any('speed', 'gear', 'rpm', 'fuel', 'engine', 'belt', 'nitro', 'miles', 'lights', 'alt') };
+  const up = { notes: V.notes && (P.notes !== 'off' || live.length > 0), map: V.map, life: any('health', 'armor'), needs: any('hunger', 'thirst', 'stamina', 'stress'), place: any('street', 'cross', 'zone', 'postal'), voice: vis.voice, compass: vis.compass, who: any('job', 'rank', 'sign', 'duty'), money: any('cash', 'bank'), pid: any('id', 'clock', 'weather'), gun: vis.weapon, car: driving && any('speed', 'gear', 'rpm', 'fuel', 'engine', 'belt', 'nitro', 'miles', 'lights', 'alt') };
   body.style.setProperty('--bx', V.map ? '3vw' : '1.6vw'); body.style.setProperty('--mk', V.map ? P.pos.map?.k || 1 : 0);
   body.style.setProperty('--lk', P.pos.life?.k || 1); body.style.setProperty('--lw', vis.health && vis.armor ? 14.6 : vis.health || vis.armor ? 7.6 : 0);
   for (const id in NAMES) {
@@ -107,10 +108,12 @@ function draw() {
     e.classList.toggle('sel', edit && sel === id); e.style.setProperty('--k', q.k || 1); e.style.setProperty('--x', q.x || 0); e.style.setProperty('--y', q.y || 0);
     e.tabIndex = edit ? 0 : -1;
   }
+  const spotKey = [innerWidth, innerHeight, P.all, V.map, live.length, JSON.stringify(P.pos), JSON.stringify(P.fix)].join();
+  if (edit || measured !== spotKey) { measured = spotKey;
   const b = $('notes').getBoundingClientRect(), q = P.pos.notes || {};
   $('notes').classList.toggle('moved', !!(q.x || q.y)); $('notes').classList.toggle('up', b.top + b.height / 2 > innerHeight * .55); $('notes').classList.toggle('rt', b.left + b.width / 2 > innerWidth * .6);
   $('map').classList.toggle('top', $('map').getBoundingClientRect().top < innerHeight * .04);
-  hole();
+  hole(); }
   $('set').hidden = !menu || edit; $('tools').hidden = !edit;
   if (edit) { text($('oneName'), sel ? 'Size of ' + NAMES[sel].toLowerCase() : 'Click a piece to resize it'); $('size').disabled = $('back').disabled = !sel; $('size').value = (sel && P.pos[sel]?.k || 1) * 100; }
   smooth();
@@ -180,7 +183,7 @@ let menu = false;
 function form() {
   $('all').value = P.all; $('col').value = P.col; $('dark').checked = P.dark; $('nmode').value = P.notes; $('ding').checked = P.ding; $('speedo').value = P.speedo; $('lifeSel').value = P.life; $('unit').value = P.unit;
   for (const k of 'xywh') $('f' + k).value = P.fix[k];
-  $('list').innerHTML = Object.entries(GROUPS).map(([g, l]) => `<h2>${g}</h2>` + Object.entries(l).map(([k, n]) => `<div class="row"><label for="s-${k}">${n}</label><select id="s-${k}" data-k="${k}"><option value="on">On</option>${k === 'map' ? '<option value="car">Only in a vehicle</option>' : ''}${SMART.includes(k) ? '<option value="need">When it matters</option>' : ''}<option value="off">Off</option></select></div>`).join('')).join('');
+  $('list').innerHTML = Object.entries(GROUPS).map(([g, l]) => `<h2>${g}</h2>` + Object.entries(l).filter(([k]) => !never.includes(k)).map(([k, n]) => `<div class="row"><label for="s-${k}">${n}</label><select id="s-${k}" data-k="${k}"><option value="on">On</option>${k === 'map' ? '<option value="car">Only in a vehicle</option>' : ''}${SMART.includes(k) ? '<option value="need">When it matters</option>' : ''}<option value="off">Off</option></select></div>`).join('')).join('');
   for (const x of $('list').querySelectorAll('select')) x.value = x.dataset.k === 'map' ? P.map : P.show[x.dataset.k] || 'on';
 }
 $('list').addEventListener('change', e => { const k = e.target.dataset.k; if (k === 'map') P.map = e.target.value; else P.show[k] = e.target.value; settle(); });
@@ -214,7 +217,7 @@ function ding(type, sound) {
 }
 /* ox_lib texts may have **bold** and line breaks. Built from text, never as HTML, so nobody can sneak code in */
 function write(e, t) { e.textContent = ''; String(t).replace(/<br\s*\/?>/gi, '\n').split('\n').forEach((l, i) => { if (i) e.append(document.createElement('br')); l.trim().split(/\*\*(.+?)\*\*/).forEach((s, j) => { if (!s) return; if (j % 2) { const b = document.createElement('strong'); b.textContent = s; e.append(b); } else e.append(s); }); }); }
-function drop(n) { clearTimeout(n.timer); live = live.filter(x => x !== n); n.el.classList.add('off'); setTimeout(() => n.el.remove(), 420); }
+function drop(n) { clearTimeout(n.timer); live = live.filter(x => x !== n); soon(); n.el.classList.add('off'); setTimeout(() => n.el.remove(), 420); }
 function notify({ id, type = 'info', title, text: words, time = 5000, quiet, sound, force }) {
   if (!force && (P.notes === 'off' || P.notes === 'big' && type !== 'warning' && type !== 'error')) return;
   if (!KIND[type]) type = 'info';
@@ -229,6 +232,7 @@ function notify({ id, type = 'info', title, text: words, time = 5000, quiet, sou
   b.hidden = !title; p.hidden = !words; write(b, title || ''); write(p, words || '');
   x.hidden = n.count < 2; x.textContent = 'x' + n.count; t.replaceWith(t.cloneNode());
   clearTimeout(n.timer); n.timer = setTimeout(() => drop(n), time);
+  soon();
   if (!quiet) ding(type, sound);
 }
 
@@ -260,6 +264,6 @@ const ON = {
 let G = {};
 addEventListener('message', ({ data: m }) => { if (m && ON[m.action]) ON[m.action](m.data || {}); });
 addEventListener('resize', () => { mapSent = ''; settle(); });
-post('ready').then(r => { Object.assign(START, r.start); most = r.most || 4; for (const k in r.colors || {}) if (KIND[k]) KIND[k][0] = r.colors[k]; P = load(r.prefs); mapSent = ''; draw(); placeMap(); });
+post('ready').then(r => { Object.assign(START, r.start); most = r.most || 4; never = Array.isArray(r.never) ? r.never : []; sign = r.currency ?? '$'; for (const k in r.colors || {}) if (KIND[k]) KIND[k][0] = r.colors[k]; P = load(r.prefs); mapSent = ''; draw(); placeMap(); });
 draw();
 }

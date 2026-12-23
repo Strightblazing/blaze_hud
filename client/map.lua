@@ -19,6 +19,8 @@ function H.placeMap(r)
     rect, waiting = r, true
 end
 
+function H.mapAgain() waiting = true end
+
 local function apply(r)
     waiting = false
     mask()
@@ -58,7 +60,7 @@ CreateThread(function()
             BeginScaleformMovieMethod(movie, 'SETUP_HEALTH_ARMOUR')
             ScaleformMovieMethodAddParamInt(3)
             EndScaleformMovieMethod()
-            if (H.prefs.show or {}).trip ~= 'off' then -- GTA's own distance text: ours is already there
+            if (H.prefs.show or {}).trip ~= 'off' and not (H.never and H.never.trip) then -- GTA's own distance text: ours is already there
                 BeginScaleformMovieMethod(movie, 'HIDE_SATNAV')
                 EndScaleformMovieMethod()
             end

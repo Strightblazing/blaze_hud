@@ -1,14 +1,40 @@
 # Blaze HUD
 
-A cinematic HUD for Qbox (and QBCore) with its own notifications. Made to match Blaze Callouts.
+A cinematic HUD for **Qbox** (and QBCore) with its own notifications, by Blaze Scriptworks. Free and open source (GPL-3.0).
+
+![Blaze HUD](docs/preview.jpg)
+
+- Compass with your waypoint, minimap with next turn, street, area and postal
+- Health, armor, hunger, thirst, stamina, stress and voice, as rings, lines or blocks
+- Three speedometers with gear, RPM, fuel, engine, seatbelt, nitro, lights and mileage; altitude in aircraft
+- Job, rank, callsign, duty, ID, cash, bank, time, weather and ammo
+- Every player can move, resize or turn off every piece
+- Notifications in four colors, each with its own sound, and one switch to go back to your old ones
 
 **Needs:** ox_lib. **Uses when they run:** ox_inventory, pma-voice, jc-postal, mst_seatbelt, oxmysql (mileage).
 
 ## Setup
 
 1. Stop your old HUD (`element_hud`, `qbx_hud`, ...). While one of those runs, Blaze HUD stays off by itself.
-2. `ensure blaze_hud` after ox_lib and your core.
+2. Put the folder in your resources as `blaze_hud`, and `ensure blaze_hud` after ox_lib and your core.
 3. For the notification switch, add the lines below to ox_lib.
+
+## Settings
+
+Everything is in `config.lua`. The scripts it works with are found by themselves, or you name them:
+
+| Setting | What you can write |
+|---|---|
+| `Config.framework` | `'auto'`, `'qbx_core'`, `'qb-core'` |
+| `Config.postal` | `'auto'`, `'jc-postal'`, `'nearest-postal'`, `'off'` |
+| `Config.seatbelt` | `'auto'`, `'mst_seatbelt'`, `'state'`, `'off'` |
+| `Config.fuel` | `'auto'`, a script with a `GetFuel` export such as `'LegacyFuel'`, `'off'` |
+| `Config.inventory` | `'auto'`, `'ox_inventory'`, `'off'` |
+| `Config.voice` | `'auto'`, `'pma-voice'`, `'off'` |
+
+For postal, seatbelt and fuel you can also point at any script: `{ resource = 'my-postal', export = 'getPostal' }`.
+
+Also there: 12 or 24 hour clock, money sign, job colors, what players start with (`Config.start`), and pieces nobody gets (`Config.never`).
 
 ## Notifications: one switch for everything
 
@@ -33,7 +59,7 @@ Put this in `ox_lib/resource/interface/client/notify.lua`, as the **first lines 
 
 Updating ox_lib removes these lines. Put them back after an update (Blaze HUD prints a reminder when they are missing).
 Qbox and QBCore notifications go through ox_lib, so they are covered too. A script that calls `lation_ui` directly is not:
-set that script's own notify option to `ox_lib`.
+set that script's own notify option to `ox_lib`, or let it ask `takeNotify` first with the same lines as above.
 
 Each type has its own color and sound (`Config.notify.types`). `/notifytest` shows and plays all of them.
 

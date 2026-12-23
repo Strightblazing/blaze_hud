@@ -6,6 +6,17 @@ local last = {}
 
 function H.send(action, data) SendNUIMessage({ action = action, data = data }) end
 
+--- Asks a script from the config: set = 'name' or { resource, export }. nil when it has no answer.
+function H.ask(set, names, ...)
+    local res = type(set) == 'table' and set.resource or set
+    if type(res) ~= 'string' or GetResourceState(res) ~= 'started' then return end
+    if type(set) == 'table' and set.export then names = { set.export } end
+    for _, name in ipairs(names) do
+        local ok, v = pcall(function(...) return exports[res][name](nil, ...) end, ...)
+        if ok and v ~= nil then return v end
+    end
+end
+
 --- Only sends what changed
 function H.push(action, data)
     local seen, out = last[action] or {}, nil
@@ -18,9 +29,9 @@ end
 function H.forget() last = {} end
 
 -- Another HUD that is really running. Looks at the real list of resources, because this one also answers to 'element_hud'.
+local names = {}
+for _, n in ipairs(Config.otherHuds) do names[n] = true end
 local function findOther()
-    local names = {}
-    for _, n in ipairs(Config.otherHuds) do names[n] = true end
     for i = 0, GetNumResources() - 1 do
         local n = GetResourceByFindIndex(i)
         if n and names[n] and GetResourceState(n) == 'started' then return n end
@@ -34,7 +45,7 @@ local function away() return next(holds) ~= nil or H.cam end
 function H.visible() return allowed() and not away() and true or false end
 function H.carVisible() return allowed() and (not away() or next(keepCar) ~= nil) and true or false end
 function H.mapVisible()
-    if not allowed() then return false end
+    if not allowed() or H.never and H.never.map then return false end
     if away() and next(keepMap) == nil then return false end
     local mode = H.prefs.map or Config.start.map
     return mode == 'on' or mode == 'car' and IsPedInAnyVehicle(PlayerPedId(), false) or false
@@ -46,7 +57,7 @@ function H.refresh()
     H.cam = Config.hideInCameras and GetRenderingCam() ~= -1 or false
     local map, shown = H.mapVisible(), H.visible()
     if shown ~= wasShown then wasShown = shown TriggerEvent('blaze_hud:shown', shown) end
-    if not H.other then
+    if H.other then radar = nil else -- the other HUD may change the map, so start over when it's gone
         -- turned on only when that changes, so a script that hides the map for a moment (a camera) can
         if map ~= radar then radar = map DisplayRadar(map) elseif not map and not IsRadarHidden() then DisplayRadar(false) end
     end
@@ -91,9 +102,9 @@ for name, fn in pairs(API) do
     AddEventHandler(('__cfx_export_element_hud_%s'):format(name), function(setCB) if H.other ~= 'element_hud' then setCB(fn) end end)
 end
 
-AddEventHandler('onClientResourceStart', function() H.other = findOther() end)
+AddEventHandler('onClientResourceStart', function(res) if names[res] then H.other = findOther() end end)
 AddEventHandler('onClientResourceStop', function(res)
     holds[res], keepMap[res], keepCar[res] = nil, nil, nil
     if res == ME then if not H.other then DisplayRadar(true) end return end
-    SetTimeout(500, function() H.other = findOther() end)
+    if names[res] then SetTimeout(500, function() H.other = findOther() if not H.other then H.mapAgain() end end) end
 end)

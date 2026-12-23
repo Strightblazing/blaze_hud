@@ -126,6 +126,15 @@ for _, k in ipairs({ 'info', 'success', 'warning', 'error', 'nonsense' }) do c.n
 local seen, differ = {}, true for _, p in ipairs(played) do if seen[p] then differ = false end seen[p] = true end ok(#played == 4 and differ, 'every type has its own sound')
 c.exp.notify({ title = 'x', sound = { set = 'S', name = 'N' } }) ok(notes[#notes].sound.name == 'N', 'a script can bring its own sound') c.nui.sound({ type = 'info', sound = { set = 'S', name = 'N' } }, function() end) ok(played[5] == 'S:N', 'and that one plays')
 
+-- settings
+c.nui.ready({}, function(d) ok(#d.never == 0 and d.currency == '$', 'nothing is taken away by default') end)
+e.Config.clock, e.Config.postal, e.Config.fuel = 24, { resource = 'my-postal', export = 'where' }, 'LegacyFuel'
+c.res['my-postal'], c.res.LegacyFuel = 'started', 'started' c.other['my-postal'] = { where = function() return 777 end } c.other.LegacyFuel = { GetFuel = function(_, v) return v == 7 and 61 or 0 end }
+c.veh = 7 c.run(2500) ok(screen.place.clock == '20:05' and screen.place.postal == '777' and screen.car.fuel == 61, 'clock, postal and fuel from the config')
+e.Config.postal = 'off' c.run(1500) ok(screen.place.postal == '', 'postal off')
+e.Config.never, e.Config.voice = { 'map' }, 'off' c.nui.ready({}, function(d) ok(#d.never == 3 and #e.Config.never == 1, 'pieces nobody gets') end) c.run(400) ok(screen.show.map == false, 'no map when nobody gets it')
+e.Config.never, e.Config.voice, e.Config.postal, e.Config.fuel, e.Config.clock = {}, 'auto', 'auto', 'auto', 12 c.nui.ready({}, function() end) c.run(400) ok(screen.show.map == true, 'and back')
+
 -- ===================== the server =====================
 local s, x = world() local cmd
 x.lib = { addCommand = function(name, opt, f) cmd = f ok(name == 'notifies' and opt.restricted == 'group.admin', 'only admins') end }

@@ -5,7 +5,8 @@ lua54 'yes'
 name 'blaze_hud'
 author 'Blaze Scriptworks'
 description 'Blaze HUD: a cinematic HUD with its own notifications (Qbox and QBCore)'
-version '0.1.0'
+version '1.0.0'
+repository 'Strightblazing/blaze_hud'
 license 'GPL-3.0-or-later'
 
 -- Scripts that call exports['element_hud']:... keep working: Blaze HUD answers them.
@@ -24,7 +25,7 @@ client_scripts {
     'client/menu.lua',
 }
 
-server_script 'server/main.lua'
+server_scripts { 'server/main.lua', 'server/version.lua' }
 
 ui_page 'web/index.html'
 files { 'web/index.html', 'web/hud.css', 'web/hud.js', 'web/mask.png' }

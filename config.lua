@@ -29,12 +29,42 @@ Config.notify = {
     },
 }
 
+-- ============================================================
+--  WHICH SCRIPTS IT WORKS WITH
+--  'auto' finds it by itself, and is right for most servers.
+--  Or write the name of your script. 'off' = don't use it at all.
+--  Is your script not in the list? Give its name and the export that has the answer, like this:
+--      Config.postal = { resource = 'my-postal', export = 'getPostal' }
+-- ============================================================
+Config.framework = 'auto'   -- 'auto', 'qbx_core' or 'qb-core'
+Config.postal    = 'auto'   -- 'auto', 'jc-postal', 'jc-postals', 'nearest-postal', { resource, export } or 'off'
+Config.seatbelt  = 'auto'   -- 'auto', 'mst_seatbelt', 'state' (qbx_seatbelt and others that set LocalPlayer.state.seatbelt), { resource, export } or 'off'
+Config.fuel      = 'auto'   -- 'auto' (blaze_fuel, ox_fuel, GTA's own), a script with a GetFuel export ('LegacyFuel', 'cdn-fuel', 'ps-fuel'...), { resource, export } or 'off'
+Config.inventory = 'auto'   -- 'auto', 'ox_inventory' or 'off' (ammo then comes from GTA itself)
+Config.voice     = 'auto'   -- 'auto', 'pma-voice' or 'off' (hides the voice piece)
+
+-- How things are written
+Config.clock = 12           -- 12 (8:05 PM) or 24 (20:05)
+Config.currency = '$'       -- the sign in front of money
+
+-- Pieces nobody gets. They also disappear from the HUD settings. Example: { 'stress', 'weather' }
+-- job rank sign duty id clock weather cash bank | map trip street cross zone postal compass marks
+-- health armor hunger thirst stamina stress voice | speed gear rpm fuel engine belt nitro miles lights alt weapon
+Config.never = {}
+
 -- What players start with. Each player can change it all in the HUD settings.
 Config.start = {
     speedo = 'round',  -- 'round', 'clean' or 'wide'
     life = 'rings',    -- 'rings', 'lines' or 'blocks'
     unit = 'mph',      -- 'mph' or 'km/h'
     map = 'on',        -- 'on', 'car' (only in a vehicle) or 'off'
+    size = 100,        -- size of everything, 70 to 140
+    dark = true,       -- darken the corners of the screen, so white text is easy to read
+    notifications = 'on', -- 'on', 'big' (only warnings and errors) or 'off'
+    sound = true,      -- notification sounds
+    -- pieces that start differently: 'on', 'off' or 'need' (only when it matters). Example: { weather = 'off', health = 'need' }
+    -- 'need' works for: armor hunger thirst stamina stress voice fuel engine health
+    show = {},
 }
 
 Config.commands = {
@@ -63,8 +93,8 @@ Config.charges = {
     WEAPON_STUNGUN = { resource = 'blaze_police_extras', loaded = 'cartridges', full = 2, spare = 'taser_cartridge' },
 }
 
--- Where the postal comes from. The first one that runs is used.
-Config.postals = { 'jc-postal', 'jc-postals', 'nearest-postal' }
+-- Looks for a newer version on GitHub when the server starts
+Config.VersionCheck = true
 
 -- While one of these runs, Blaze HUD stays off so you never see two HUDs. The notifications still work.
 Config.otherHuds = { 'element_hud', 'qbx_hud', 'qb-hud', 'ps-hud' }

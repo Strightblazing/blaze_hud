@@ -17,7 +17,14 @@ RegisterNUICallback('ready', function(_, cb)
     H.ui = true
     local colors = {}
     for name, t in pairs(Config.notify.types) do colors[name] = t.color end
-    cb({ prefs = H.prefs, start = Config.start, most = Config.notify.most, colors = colors })
+    local never = { table.unpack(Config.never) }
+    if Config.voice == 'off' then never[#never + 1] = 'voice' end
+    if Config.postal == 'off' then never[#never + 1] = 'postal' end
+    if Config.seatbelt == 'off' then never[#never + 1] = 'belt' end
+    if Config.fuel == 'off' then never[#never + 1] = 'fuel' end
+    H.never = {}
+    for _, k in ipairs(never) do H.never[k] = true end
+    cb({ never = never, currency = Config.currency, prefs = H.prefs, start = Config.start, most = Config.notify.most, colors = colors })
     H.refresh()
 end)
 RegisterNUICallback('save', function(p, cb)
