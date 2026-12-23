@@ -19,6 +19,7 @@ lib.addCommand(Config.notify.command, {
     SetTimeout(300, function() TriggerClientEvent('ox_lib:notify', src, { title = 'Notifications', description = say, type = to and 'success' or 'error' }) end)
 end)
 exports('getNotifies', current)
+exports('notify', function(src, d) TriggerClientEvent('blaze_hud:notify', src, d) end)
 
 -- ---------- mileage ----------
 if Config.mileage then

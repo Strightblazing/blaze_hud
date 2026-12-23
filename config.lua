@@ -43,6 +43,8 @@ Config.colors = {
 }
 Config.color = '#e8edf1'    -- everybody else
 
+Config.hideInCameras = true  -- hide the HUD while a script shows its own camera (security cameras, car previews, clothing...)
+
 Config.mileage = true       -- keep the mileage of owned vehicles (saved by blaze_hud itself, no database changes)
 
 -- Where the postal comes from. The first one that runs is used.

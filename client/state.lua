@@ -1,7 +1,7 @@
 -- What is on screen, and the exports other scripts use to hide it.
-H = { on = GetResourceKvpString('off') ~= '1', hidden = false, inv = false, menu = false, ui = false, prefs = {} }
+H = { on = GetResourceKvpString('off') ~= '1', cam = false, inv = false, menu = false, ui = false, prefs = {} }
 local ME = GetCurrentResourceName()
-local keepMap, keepCar = {}, {}
+local holds, keepMap, keepCar = {}, {}, {} -- which scripts want the HUD gone, or the map or speedometer kept
 local last = {}
 
 function H.send(action, data) SendNUIMessage({ action = action, data = data }) end
@@ -29,24 +29,28 @@ end
 H.other = findOther()
 
 local function allowed() return H.on and not H.other and not H.inv and LocalPlayer.state.isLoggedIn and not IsPauseMenuActive() end
-function H.visible() return allowed() and not H.hidden and true or false end
-function H.carVisible() return allowed() and (not H.hidden or next(keepCar) ~= nil) and true or false end
+--- Somebody hides it, or a camera has the screen
+local function away() return next(holds) ~= nil or H.cam end
+function H.visible() return allowed() and not away() and true or false end
+function H.carVisible() return allowed() and (not away() or next(keepCar) ~= nil) and true or false end
 function H.mapVisible()
     if not allowed() then return false end
-    if H.hidden then return next(keepMap) ~= nil end
+    if away() and next(keepMap) == nil then return false end
     local mode = H.prefs.map or Config.start.map
     return mode == 'on' or mode == 'car' and IsPedInAnyVehicle(PlayerPedId(), false) or false
 end
 
-local radar
+local radar, wasShown
 function H.refresh()
     H.inv = LocalPlayer.state.invOpen and true or false
-    local map = H.mapVisible()
+    H.cam = Config.hideInCameras and GetRenderingCam() ~= -1 or false
+    local map, shown = H.mapVisible(), H.visible()
+    if shown ~= wasShown then wasShown = shown TriggerEvent('blaze_hud:shown', shown) end
     if not H.other then
         -- turned on only when that changes, so a script that hides the map for a moment (a camera) can
         if map ~= radar then radar = map DisplayRadar(map) elseif not map and not IsRadarHidden() then DisplayRadar(false) end
     end
-    H.push('show', { hud = H.visible(), car = H.carVisible(), map = map and not IsRadarHidden(), notes = not IsPauseMenuActive(), low = H.hidden })
+    H.push('show', { hud = shown, car = H.carVisible(), map = map and not IsRadarHidden(), notes = not IsPauseMenuActive(), low = away() })
 end
 
 CreateThread(function() while true do H.refresh() Wait(150) end end)
@@ -60,20 +64,21 @@ function H.toggle(on)
 end
 
 -- ---------- exports ----------
+-- Every script holds for itself: the HUD comes back when the last one lets go, or when that script stops.
+local function hold(list) return function(on) list[GetInvokingResource() or ME] = on == true or nil H.refresh() end end
+local hide = hold(holds)
 local function setHudVisible(on)
     if type(on) ~= 'boolean' then return false end
-    H.hidden = not on
-    H.refresh()
+    hide(not on)
     return true
 end
-local function hold(list) return function(on) list[GetInvokingResource() or ME] = on == true or nil H.refresh() end end
 
 local API = {
     setHudVisible = setHudVisible,
-    toggleHud = function(on) if type(on) ~= 'boolean' then on = H.hidden end setHudVisible(on) return H.visible() end,
+    toggleHud = function(on) if type(on) ~= 'boolean' then on = holds[GetInvokingResource() or ME] == true end setHudVisible(on) return H.visible() end,
     isHudVisible = H.visible,
     getHudState = function()
-        return { isOpen = H.visible(), externallyHidden = H.hidden, hudDisabled = not H.on, isInvOpen = H.inv, settingsOpen = H.menu, cinematicBarsActive = false }
+        return { isOpen = H.visible(), externallyHidden = next(holds) ~= nil, hudDisabled = not H.on, isInvOpen = H.inv, settingsOpen = H.menu, cinematicBarsActive = false }
     end,
     hudOn = function() setHudVisible(true) end,
     hudOff = function() setHudVisible(false) end,
@@ -88,7 +93,7 @@ end
 
 AddEventHandler('onClientResourceStart', function() H.other = findOther() end)
 AddEventHandler('onClientResourceStop', function(res)
-    keepMap[res], keepCar[res] = nil, nil
+    holds[res], keepMap[res], keepCar[res] = nil, nil, nil
     if res == ME then if not H.other then DisplayRadar(true) end return end
     SetTimeout(500, function() H.other = findOther() end)
 end)

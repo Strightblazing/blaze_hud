@@ -58,7 +58,11 @@ exports.blaze_hud:setMarker('my_call', coords, '#5aa2ff')   -- a diamond on the 
 exports.blaze_hud:clearMarker('my_call')
 ```
 
-From the server: `TriggerClientEvent('blaze_hud:notify', source, { title = 'Hi', description = 'Text' })`
+From the server: `exports.blaze_hud:notify(source, { title = 'Hi', description = 'Text' })`
+
+Two scripts can hide the HUD at once: it comes back when the last one lets go (or stops).
+`AddEventHandler('blaze_hud:shown', function(shown) end)` tells your script when the HUD hides or comes back.
+While a script shows its own camera, the HUD hides by itself (`Config.hideInCameras`).
 
 The hide and keep exports also answer under the name `element_hud`, so scripts made for that one keep working.
 
