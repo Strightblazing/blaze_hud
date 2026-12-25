@@ -134,25 +134,23 @@ button,select,input{font:inherit;color:inherit}
 #gun b{font-size:2.2em;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}
 
 #mag{display:flex;justify-content:flex-end;gap:.18em;margin-top:.35em}#mag i{width:.24em;height:.85em;background:#fff;box-shadow:0 0 .3em #0009}#mag .e{background:#ffffff38}
-/* notifications: one slot you can move, the list grows away from the nearest edge */
-#notes{left:1.6vw;top:3.4vh;width:calc(46*var(--u));height:calc(6.4*var(--u));white-space:normal}
+/* notifications: only the words and one colored line, no box behind them. Same style as Blaze Callouts.
+   One slot you can move, the list grows away from the nearest edge */
+#notes{left:1.6vw;top:3.4vh;width:calc(46*var(--u));height:calc(6.4*var(--u));white-space:normal;font-family:Roboto,"Segoe UI",Arial,sans-serif;line-height:1.4;text-shadow:0 1px 2px #000,0 0 10px #000d}
 .low #notes:not(.moved){top:11.5vh}
-#notes .list{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;gap:.7em}
+#notes .list{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;gap:calc(1.4*var(--u))}
 #notes.up .list{top:auto;bottom:0;flex-direction:column-reverse}
-.nt{position:relative;display:grid;grid-template-columns:max(2px,.19em) auto minmax(0,1fr) auto;gap:0 .7em;align-items:center;background:linear-gradient(90deg,#0a0d12c9,#0a0d1280 65%,transparent);padding:.55em 0;transition:opacity .4s ease-in,transform .4s ease-in;animation:ntin .5s cubic-bezier(.16,.9,.3,1)}
-#notes.rt .nt{direction:rtl;background:linear-gradient(-90deg,#0a0d12c9,#0a0d1280 65%,transparent);--from:2.6em}
-#notes.rt .nt>*{direction:ltr;text-align:right}
-@keyframes ntin{from{opacity:0;transform:translateX(var(--from,-2.6em))}}
-.nt.off{opacity:0;transform:translateX(calc(var(--from,-2.6em)*.4))}
-.nt::before{content:"";align-self:stretch;margin:-.55em 0;background:var(--nc);animation:ntrule .45s cubic-bezier(.2,.8,.2,1)}@keyframes ntrule{from{transform:scaleY(0)}}
-.nt svg{width:1.5em;height:1.5em;color:var(--nc)}
-.nt b{display:block;font-size:1.15em;line-height:1.25;overflow-wrap:anywhere}
-.nt p{margin:.1em 0 0;color:#dfe4e8;line-height:1.35;overflow-wrap:anywhere}
-.nt .x{padding:0 .8em;font-weight:600;color:var(--nc)}
-.nt .t{position:absolute;left:0;right:35%;bottom:0;height:max(1px,.12em);background:var(--nc);opacity:.75;transform-origin:0 0;animation:ntt var(--ms) linear forwards}
-#notes.rt .t{left:35%;right:0;transform-origin:100% 0}
-@keyframes ntt{to{transform:scaleX(0)}}
-.edit .nt .t{animation:none}
+.nt{position:relative;display:grid;grid-template-columns:minmax(0,max-content) auto;justify-content:start;gap:0 .7em;align-items:start;padding-left:.95em;transition:opacity .4s,transform .4s;animation:ntin .55s cubic-bezier(.16,.9,.3,1) both}
+#notes.rt .nt{--from:1.9em}
+@keyframes ntin{from{opacity:0;transform:translateX(var(--from,-1.9em))}}
+.nt.off{opacity:0;transform:translateX(calc(var(--from,-1.9em)*.47))}
+.nt::before{content:"";position:absolute;left:0;top:.2em;bottom:.15em;width:max(2px,.19em);background:var(--nc);transform-origin:50% 100%;animation:ntrule .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ntrule{from{transform:scaleY(0)}}
+.nt b{display:block;font-size:1.18em;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.nt p{margin:0;color:#dfe4e8;overflow-wrap:anywhere}
+.nt b[hidden]+p{color:#fff}
+.nt .x{font-weight:600;color:var(--nc)}
+@media (prefers-reduced-motion:reduce){.nt,.nt::before{animation:none}}
 /* moving things */
 .edit .p{opacity:1!important;cursor:move;touch-action:none;pointer-events:auto;outline:2px dashed #ffffff8c;outline-offset:3px;user-select:none}
 .edit .p:hover{outline-color:#5aa2ff}

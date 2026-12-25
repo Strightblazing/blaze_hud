@@ -204,7 +204,7 @@ $('close').onclick = close;
 addEventListener('keydown', e => { if (e.key === 'Escape' && menu) edit ? stopEdit() : close(); });
 
 /* ---------- notifications ---------- */
-const KIND = { info: ['#5aa2ff', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.3 5h2.6v2.6h-2.6zm0 4h2.6v6h-2.6z'], success: ['#6fce8b', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 14.5-4-4L8 11l2.5 2.5L16 8l1.5 1.5z'], warning: ['#ffb84d', 'M12 2 1 21h22zm-1.2 7h2.4v6h-2.4zm0 7.5h2.4V19h-2.4z'], error: ['#ff5a4d', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.5 13-1.5 1.5-3-3-3 3L7.5 15l3-3-3-3L9 7.5l3 3 3-3L16.500 9l-3 3z'] };
+const KIND = { info: ['#5aa2ff'], success: ['#6fce8b'], warning: ['#ffb84d'], error: ['#ff5a4d'] };
 const list = $('notes').firstElementChild; let live = [], audio;
 function ding(type, sound) {
   if (!P.ding) return;
@@ -224,13 +224,13 @@ function notify({ id, type = 'info', title, text: words, time = 5000, quiet, sou
   const same = type + '|' + (title || '') + '|' + (words || ''), key = id || same;
   let n = live.find(x => x.key === key || x.same === same);
   const el = n ? n.el : document.createElement('div');
-  if (!n) { el.className = 'nt'; el.innerHTML = '<svg viewBox="0 0 24 24"><path/></svg><div><b></b><p></p></div><span class="x" hidden></span><i class="t"></i>'; n = { el, key, count: 0 }; live.push(n); list.append(el); if (live.length > most) drop(live[0]); }
+  if (!n) { el.className = 'nt'; el.innerHTML = '<div><b></b><p></p></div><span class="x" hidden></span>'; n = { el, key, count: 0 }; live.push(n); list.prepend(el); if (live.length > most) drop(live[0]); }
   else if (n.same !== same) n.count = 0; // the same id with new words: it changes in place
   n.same = same; n.count++;
-  const [c, d] = KIND[type]; el.style.setProperty('--nc', c); el.style.setProperty('--ms', time + 'ms'); el.querySelector('path').setAttribute('d', d);
-  const b = el.querySelector('b'), p = el.querySelector('p'), x = el.querySelector('.x'), t = el.querySelector('.t');
+  el.style.setProperty('--nc', KIND[type][0]);
+  const b = el.querySelector('b'), p = el.querySelector('p'), x = el.querySelector('.x');
   b.hidden = !title; p.hidden = !words; write(b, title || ''); write(p, words || '');
-  x.hidden = n.count < 2; x.textContent = 'x' + n.count; t.replaceWith(t.cloneNode());
+  x.hidden = n.count < 2; x.textContent = 'x' + n.count;
   clearTimeout(n.timer); n.timer = setTimeout(() => drop(n), time);
   soon();
   if (!quiet) ding(type, sound);
