@@ -149,4 +149,32 @@ local function drive(src, net, meters) x.source = src s.events['blaze_hud:drove'
 drive(1, 77, 500.0) ok(s.kvp['m:ABC 123'] == 500.0, 'owned car is saved') drive(1, 77, 999999.0) drive(1, 77, -5) drive(1, 'x', 5) drive(1, 77, 0 / 0) ok(s.kvp['m:ABC 123'] == 500.0, 'cheated numbers are refused')
 drive(2, 77, 100.0) ok(s.kvp['m:ABC 123'] == 500.0, 'somebody outside the car is refused')
 s.run(6000) ok(s.said and s.said:find('README'), 'tells you when ox_lib misses the lines')
+-- ===================== /job =====================
+do
+    local j, y = world()
+    local jobcmd, boss = nil, true
+    y.lib = { addCommand = function(n, _, f) if n == 'jobinfo' then jobcmd = f end end }
+    y.IsPlayerAceAllowed = function(p, a) return p == 1 and a == 'command.setjob' and boss end
+    local JOBS = { police = { label = 'State Police', type = 'leo', defaultDuty = false, grades = { [0] = { name = 'Cadet', payment = 50 }, [4] = { name = 'Sergeant', payment = 110 }, [10] = { name = 'Chief', payment = 200, isboss = true } } }, tow = { label = 'Towing', grades = { ['0'] = { name = 'Driver', payment = 40 }, ['1'] = { name = 'Lead', payment = 60 } } } }
+    local ppl = { [1] = { job = { name = 'police', label = 'State Police', onduty = true, payment = 110, grade = { name = 'Sergeant', level = 4 } }, jobs = { police = 4, tow = 1 }, gang = { name = 'none' }, charinfo = {} }, [2] = { job = { name = 'gone', label = 'Old Job', payment = 0, grade = { name = 'X', level = 3 } }, charinfo = { firstname = 'Mara', lastname = 'Quinn' }, gang = { name = 'ballas', label = 'Ballas', grade = { name = 'OG', level = 2 } } } }
+    j.other = { qbx_core = { GetPlayer = function(_, i) return ppl[i] and { PlayerData = ppl[i] } end, GetJobs = function() return JOBS end } }
+    j.load('server/job.lua')
+    local function see(src, who) j.client = {} local r = j.exp.showJob(src, who) local m = j.client[1] local t = {} for _, l in ipairs(m and m[3].rows or {}) do t[#t + 1] = l.h or l.k .. '=' .. l.v .. (l.on and '*' or '') end return r, m and m[1], m and (m[3].title .. ';' .. table.concat(t, ';')) or '', m and m[3].description or '' end
+    local r, ev, s1 = see(1)
+    ok(r and ev == 'blaze_hud:job' and s1:find('^State Police;Rank=Sergeant;Duty=On duty;Pay=%$110;'), 'job: your own')
+    ok(s1:find('Job name=police', 1, true) and s1:find('0=Cadet, $50;4=Sergeant, $110*;10=Chief, $200, boss', 1, true) and s1:find('/setjob 1 police 4', 1, true), 'job: the staff part, ranks in order')
+    ok(s1:find('Also works at=Towing, Lead (tow 1)', 1, true) and not s1:find('Gang'), 'job: the second job, and no gang')
+    boss = false local _, _, s2 = see(1) ok(not s2:find('staff') and not s2:find('setjob') and not s2:find('tow 1', 1, true) and s2:find('Pay='), 'job: players don\'t see the staff part')
+    for _, w in ipairs({ '2', 'police', 'list' }) do local a, b, _, d = see(1, w) ok(a and b == 'blaze_hud:notify' and d:find('Only staff'), 'job: players can\'t look up ' .. w) end
+    boss = true
+    local _, _, s3 = see(1, '2') ok(s3:find('Player=Mara Quinn, ID 2', 1, true) and s3:find('Gang=Ballas, OG (ballas 2)', 1, true) and s3:find('not in the job list'), 'job: somebody else, with a job that is gone')
+    local _, _, s4 = see(1, 'TOW') ok(s4:find('^Towing;') and s4:find('0=Driver, $40;1=Lead, $60', 1, true) and s4:find('/setjob ID tow 0', 1, true) and not s4:find('*', 1, true), 'job: a job by name, ranks written as text')
+    local _, _, s5 = see(1, 'list') ok(s5 == 'All jobs;police=State Police;tow=Towing', 'job: the list')
+    local _, b6, _, d6 = see(1, 'nope') ok(b6 == 'blaze_hud:notify' and d6:find('nope'), 'job: a wrong name') local _, _, _, d7 = see(1, 99) ok(d7:find('Nobody'), 'job: a wrong ID')
+    ok(see(0) == false and see(5) == false and see('x') == false, 'job: the console, or somebody still loading, gets the old answer')
+    j.client = {} jobcmd(1, { who = 'police' }) ok(j.client[1] and j.client[1][3].title == 'State Police', 'job: the command')
+    j.res.qbx_core = nil ok(see(1) == false, 'job: no framework')
+    j.res['qb-core'] = 'started' j.other['qb-core'] = { GetCoreObject = function() return { Functions = { GetPlayer = function(i) return ppl[i] and { PlayerData = ppl[i] } end }, Shared = { Jobs = JOBS } } end }
+    local _, _, s8 = see(1) ok(s8 == s1, 'job: the same on QBCore')
+end
 print(('%d passed, %d failed'):format(pass, fail))

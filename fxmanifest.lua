@@ -25,7 +25,7 @@ client_scripts {
     'client/menu.lua',
 }
 
-server_scripts { 'server/main.lua', 'server/version.lua' }
+server_scripts { 'server/main.lua', 'server/job.lua', 'server/version.lua' }
 
 ui_page 'web/index.html'
 files { 'web/index.html', 'web/hud.css', 'web/hud.js', 'web/mask.png' }

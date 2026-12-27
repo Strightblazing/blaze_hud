@@ -63,6 +63,34 @@ set that script's own notify option to `ox_lib`, or let it ask `takeNotify` firs
 
 Each type has its own color and sound (`Config.notify.types`). `/notifytest` shows and plays all of them.
 
+## /job: your job on the screen
+
+`/jobinfo` shows your job, rank, duty and pay. Staff (everybody who may use `/setjob`) also see the job name, every rank with its number and pay, and the `/setjob` line to type.
+
+| Staff type this | What they see |
+|---|---|
+| `/jobinfo 12` | the job of the player with ID 12 |
+| `/jobinfo police` | that job, with all its ranks |
+| `/jobinfo list` | every job name on the server |
+
+To make Qbox's own `/job` do the same, change that command in `qbx_core/server/commands.lua` to:
+
+```lua
+lib.addCommand('job', {
+    help = locale('command.job.help'),
+    params = { { name = 'who', help = 'Staff: a player ID, a job name, or list', optional = true } },
+}, function(source, args)
+    if GetResourceState('blaze_hud') == 'started' then
+        local ok, shown = pcall(function() return exports.blaze_hud:showJob(source, args.who) end)
+        if ok and shown then return end
+    end
+    local PlayerJob = GetPlayer(source).PlayerData.job
+    Notify(source, locale('info.job_info', PlayerJob?.label, PlayerJob?.grade.name, PlayerJob?.onduty))
+end)
+```
+
+Updating qbx_core removes this. The settings are in `Config.job`.
+
 ## For players
 
 - `/hud` opens the settings: every piece can be turned on, off, moved and resized

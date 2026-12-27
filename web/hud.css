@@ -150,6 +150,15 @@ button,select,input{font:inherit;color:inherit}
 .nt p{margin:0;color:#dfe4e8;overflow-wrap:anywhere}
 .nt b[hidden]+p{color:#fff}
 .nt .x{font-weight:600;color:var(--nc)}
+/* /job */
+.rows:not(:empty){margin-top:.15em}
+.rows div{display:grid;grid-template-columns:7.6em minmax(0,1fr);gap:.7em;color:#dfe4e8;overflow-wrap:anywhere;break-inside:avoid}
+.rows .h{display:block;margin-top:.5em;color:var(--nc);font-weight:600}
+.rows .on{color:#fff;font-weight:600}
+.rows .on span:last-child::after{content:" (now)";color:var(--nc)}
+.nt.big{width:calc(80*var(--u));grid-template-columns:minmax(0,1fr) auto}
+#notes.rt .nt.big{margin-left:calc(-34*var(--u))}
+.big .rows{columns:2;column-gap:1.4em;font-size:.86em}
 @media (prefers-reduced-motion:reduce){.nt,.nt::before{animation:none}}
 /* moving things */
 .edit .p{opacity:1!important;cursor:move;touch-action:none;pointer-events:auto;outline:2px dashed #ffffff8c;outline-offset:3px;user-select:none}

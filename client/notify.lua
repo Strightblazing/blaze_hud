@@ -24,6 +24,12 @@ end
 exports('notify', show)
 RegisterNetEvent('blaze_hud:notify', show)
 
+-- /job: one big notification with rows. It shows even for players who turned notifications off, because they asked for it.
+RegisterNetEvent('blaze_hud:job', function(d)
+    if type(d) ~= 'table' or not H.ui then return end
+    H.send('notify', { id = 'job', title = text(d.title) or 'Job', rows = d.rows, type = 'info', time = Config.job.time, force = true })
+end)
+
 -- The screen asks for the sound, because it knows if the player wants to see and hear this one
 RegisterNUICallback('sound', function(d, cb)
     cb({})

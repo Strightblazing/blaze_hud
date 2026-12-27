@@ -217,19 +217,25 @@ function ding(type, sound) {
 }
 /* ox_lib texts may have **bold** and line breaks. Built from text, never as HTML, so nobody can sneak code in */
 function write(e, t) { e.textContent = ''; String(t).replace(/<br\s*\/?>/gi, '\n').split('\n').forEach((l, i) => { if (i) e.append(document.createElement('br')); l.trim().split(/\*\*(.+?)\*\*/).forEach((s, j) => { if (!s) return; if (j % 2) { const b = document.createElement('strong'); b.textContent = s; e.append(b); } else e.append(s); }); }); }
+/* rows: { k, v } = a name and what it is, on = this one is yours, { h } = a small heading */
+function table(e, rows) {
+  e.textContent = ''; e.closest('.nt').classList.toggle('big', (rows || []).length > 26);
+  for (const r of rows || []) { const d = document.createElement('div'); d.className = r.h ? 'h' : r.on ? 'on' : ''; for (const t of r.h ? [r.h] : [r.k, r.v]) { const s = document.createElement('span'); s.textContent = t ?? ''; d.append(s); } e.append(d); }
+}
 function drop(n) { clearTimeout(n.timer); live = live.filter(x => x !== n); soon(); n.el.classList.add('off'); setTimeout(() => n.el.remove(), 420); }
-function notify({ id, type = 'info', title, text: words, time = 5000, quiet, sound, force }) {
+function notify({ id, type = 'info', title, text: words, rows, time = 5000, quiet, sound, force }) {
   if (!force && (P.notes === 'off' || P.notes === 'big' && type !== 'warning' && type !== 'error')) return;
   if (!KIND[type]) type = 'info';
-  const same = type + '|' + (title || '') + '|' + (words || ''), key = id || same;
+  const same = type + '|' + (title || '') + '|' + (words || '') + (rows ? '|rows' : ''), key = id || same;
   let n = live.find(x => x.key === key || x.same === same);
   const el = n ? n.el : document.createElement('div');
-  if (!n) { el.className = 'nt'; el.innerHTML = '<div><b></b><p></p></div><span class="x" hidden></span>'; n = { el, key, count: 0 }; live.push(n); list.prepend(el); if (live.length > most) drop(live[0]); }
+  if (!n) { el.className = 'nt'; el.innerHTML = '<div><b></b><p></p><div class="rows"></div></div><span class="x" hidden></span>'; n = { el, key, count: 0 }; live.push(n); list.prepend(el); if (live.length > most) drop(live[0]); }
   else if (n.same !== same) n.count = 0; // the same id with new words: it changes in place
-  n.same = same; n.count++;
+  n.same = same; n.count = rows ? 1 : n.count + 1;
   el.style.setProperty('--nc', KIND[type][0]);
   const b = el.querySelector('b'), p = el.querySelector('p'), x = el.querySelector('.x');
   b.hidden = !title; p.hidden = !words; write(b, title || ''); write(p, words || '');
+  if (rows || n.rows) table(el.querySelector('.rows'), n.rows = rows);
   x.hidden = n.count < 2; x.textContent = 'x' + n.count;
   clearTimeout(n.timer); n.timer = setTimeout(() => drop(n), time);
   soon();

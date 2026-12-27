@@ -73,6 +73,14 @@ Config.commands = {
 }
 Config.key = ''             -- a key for the HUD settings, like 'F7'. '' = none (players can still pick one in GTA's key settings)
 
+-- Your job on the screen: rank, duty and pay. Staff also see the job name, the rank numbers and the /setjob line.
+-- To make Qbox's own /job show this too, add the lines from README.md to qbx_core.
+Config.job = {
+    command = 'jobinfo',        -- /jobinfo    staff: /jobinfo 12 (a player), /jobinfo police (a job), /jobinfo list (all jobs)
+    staff = 'command.setjob',   -- who gets the staff part: everybody with this permission (admins have it by themselves)
+    time = 20000,               -- how long it stays (1000 = 1 second)
+}
+
 -- The color of the HUD follows the job: a job name, or a Qbox job type ('leo', 'ems')
 Config.colors = {
     leo = '#5aa2ff',
