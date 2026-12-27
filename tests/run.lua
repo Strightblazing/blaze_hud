@@ -192,6 +192,11 @@ do
     state.seatbelt = false ok(belt() == true, 'state: off') state.seatbelt = true ok(belt() == false, 'state: on') state.seatbelt = false state.harness = true ok(belt() == false, 'state: harness') state.seatbelt, state.harness = nil, nil
     e.Config.seatbelt = { resource = 'my-belt', export = 'IsBeltOn' } c.res['my-belt'] = 'started' c.other['my-belt'] = { IsBeltOn = function() return q.on end } ok(belt() == false, 'your own: on') q.on = false ok(belt() == true, 'your own: off') e.Config.seatbelt = 'auto'
     e.TriggerEvent('seatbelt:client:ToggleSeatbelt') ok(belt() == false, 'event: on') e.TriggerEvent('seatbelt:client:ToggleSeatbelt') ok(belt() == true, 'event: off') e.TriggerEvent('seatbelt:client:ToggleSeatbelt', true) ok(belt() == false, 'event with the answer') c.veh = 0 c.run(700) c.veh = 5 ok(belt() == true, 'getting out takes it off')
+    e.Config.seatbelt = function() return q.on end q.on = false ok(belt() == true, 'own code: belt off') q.on = true ok(belt() == false, 'own code: belt on') q.on = nil ok(belt() == false, 'own code: nobody knows')
+    e.Config.fuel = function(v) return v == 5 and 33.4 end c.run(700) ok(screen.car.fuel == 33, 'own code: fuel') e.Config.fuel = 'auto'
+    e.Config.postal = function() return { code = 12 } end ok(post() == '12', 'own code: postal') e.Config.postal = 'auto'
+    local n, say = 0, e.print e.print = function(s) if s:find('mistake') then n = n + 1 end end e.Config.seatbelt = function() error('oops') end ok(belt() == false and n == 1, 'own code with a mistake: said once, HUD goes on') c.run(2000) ok(n == 1, 'still once') e.Config.fuel = function() error('x') end c.run(700) ok(screen.car.fuel == 40, 'fuel falls back') e.Config.fuel = 'auto' e.print = say
+    e.Config.fuel = 'not-running' c.run(700) ok(screen.car.fuel == 40, 'a fuel script that is not running') e.Config.fuel = 'auto'
     e.Config.seatbelt = 'off' ok(belt() == false, 'seatbelt off: no warning') e.Config.seatbelt = 'auto' state.seatbelt = false
 
     local was = e.json.decode

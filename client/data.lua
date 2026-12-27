@@ -84,6 +84,7 @@ local function closest(res, file)
     return code
 end
 local function postalOf(set)
+    if type(set) == 'function' then return clean(H.ask(set)) end
     if type(set) == 'table' then return set.export and clean(H.ask(set, GETS)) or closest(set.resource, set.file) end
     return clean(H.ask(set, GETS)) or closest(set)
 end
@@ -176,7 +177,7 @@ local function belted()
         end
     elseif set ~= 'state' then
         on = H.ask(set, BELTS)
-        if type(on) == 'boolean' then return on end
+        if type(on) == 'boolean' or type(set) == 'function' then return on end
     end
     if st.seatbelt ~= nil then return st.seatbelt and true or false end
     if set == 'state' then return false end
@@ -186,7 +187,7 @@ local TANKS = { 'GetFuel', 'getFuel' }
 local function fuelOf(veh, st)
     local set = Config.fuel
     if set ~= 'auto' and set ~= 'off' then
-        local v = tonumber(H.ask(set, TANKS, veh))
+        local v = tonumber((H.ask(set, TANKS, veh)))
         if v then return v end
     end
     return tonumber(st.fuel) or GetVehicleFuelLevel(veh)

@@ -7,14 +7,22 @@ local last = {}
 function H.send(action, data) SendNUIMessage({ action = action, data = data }) end
 
 --- Asks a script from the config: set = 'name' or { resource, export }. nil when it has no answer.
+local told = {} -- a mistake in someone's own function is said once, not every second
 function H.ask(set, names, ...)
+    if type(set) == 'function' then -- your own code, from the config
+        local ok, v = pcall(set, ...)
+        if ok then return v end
+        if not told[set] then told[set] = true print(('^1[blaze_hud]^7 your own function in config.lua has a mistake: %s'):format(v)) end
+        return nil
+    end
     local res = type(set) == 'table' and set.resource or set
-    if type(res) ~= 'string' or GetResourceState(res) ~= 'started' then return end
+    if type(res) ~= 'string' or GetResourceState(res) ~= 'started' then return nil end
     if type(set) == 'table' and set.export then names = { set.export } end
     for _, name in ipairs(names) do
         local ok, v = pcall(function(...) return exports[res][name](nil, ...) end, ...)
         if ok and v ~= nil then return v end
     end
+    return nil -- a real nil: tonumber() of nothing at all is an error
 end
 
 --- Only sends what changed

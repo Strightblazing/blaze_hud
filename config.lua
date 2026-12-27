@@ -38,6 +38,10 @@ Config.notify = {
 --      Config.seatbelt = { resource = 'my-seatbelt', export = 'IsBeltOn' }
 --  A postal script without an export: give its file with postals instead:
 --      Config.postal = { resource = 'my-postal', file = 'postals.json' }
+--  Anything else: write your own code. It has to be quick, because it runs a few times a second:
+--      Config.seatbelt = function() return exports['my-seatbelt']:GetBelt().on end      -- true = on, false = off, nil = no warning
+--      Config.postal = function() return exports['my-postal']:Where().number end         -- the postal, or nil
+--      Config.fuel = function(vehicle) return exports['my-fuel']:Read(vehicle) * 100 end -- 0 to 100
 -- ============================================================
 Config.framework = 'auto'   -- 'auto', 'qbx_core' or 'qb-core'
 Config.postal    = 'auto'   -- 'auto' (jc-postal, nearest-postal, and any script with a postal_file in its fxmanifest), the name of your script, { resource, export }, { resource, file } or 'off'

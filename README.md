@@ -33,13 +33,30 @@ Everything is in `config.lua`. The scripts it works with are found by themselves
 | `Config.voice` | `'auto'`, `'pma-voice'`, `'off'` |
 | `Config.minimap` | `'blaze'`, `'other'` (you have another minimap script: Blaze HUD never touches the map), `'off'` |
 
-For postal, seatbelt and fuel you can also point at any script: `{ resource = 'my-postal', export = 'getPostal' }`.
+### Add your own script
+
+Postal, seatbelt and fuel work with any script. Pick the way that fits, in `config.lua`:
+
+```lua
+-- 1. Its name, if it uses one of the usual exports
+Config.seatbelt = 'my-seatbelt'
+
+-- 2. Its name and the export that has the answer
+Config.postal = { resource = 'my-postal', export = 'getPostal' }
+
+-- 3. Your own code, for everything else
+Config.seatbelt = function() return exports['my-seatbelt']:GetBelt().on end      -- true = on, false = off, nil = no warning
+Config.postal = function() return exports['my-postal']:Where().number end         -- the postal, or nil
+Config.fuel = function(vehicle) return exports['my-fuel']:Read(vehicle) * 100 end -- 0 to 100
+```
+
+If your code has a mistake, the rest of the HUD keeps working and the F8 console tells you what's wrong.
 
 **Postals** found by `'auto'`: jc-postal, nearest-postal, and any script that names its `postal_file` in its fxmanifest. No export? Point at the file: `{ resource = 'my-postal', file = 'postals.json' }`. Use the postals that belong to your map, or the numbers won't match what players see.
 
 **Seatbelts** found by `'auto'`: mst_seatbelt, qbx_seatbelt, qb-smallresources, scripts that set `LocalPlayer.state.seatbelt`, and scripts that send `seatbelt:client:ToggleSeatbelt`. If none of them is there, the warning stays away.
 
-**Your own script** can also just tell it: `LocalPlayer.state:set('seatbelt', true, false)` or `LocalPlayer.state:set('postal', '382', false)`.
+**Writing a script yourself?** It can also just tell the HUD: `LocalPlayer.state:set('seatbelt', true, false)` or `LocalPlayer.state:set('postal', '382', false)`.
 
 Also there: 12 or 24 hour clock, money sign, job colors, what players start with (`Config.start`), and pieces nobody gets (`Config.never`).
 

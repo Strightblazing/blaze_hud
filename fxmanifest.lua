@@ -5,7 +5,7 @@ lua54 'yes'
 name 'blaze_hud'
 author 'Blaze Scriptworks'
 description 'Blaze HUD: a cinematic HUD with its own notifications (Qbox and QBCore)'
-version '1.1.0'
+version '1.1.1'
 repository 'Strightblazing/blaze_hud'
 license 'GPL-3.0-or-later'
 
