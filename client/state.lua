@@ -1,5 +1,5 @@
 -- What is on screen, and the exports other scripts use to hide it.
-H = { ownMap = Config.minimap ~= 'other', on = GetResourceKvpString('off') ~= '1', cam = false, inv = false, menu = false, ui = false, prefs = {} }
+H = { ownMap = true, on = GetResourceKvpString('off') ~= '1', cam = false, inv = false, menu = false, ui = false, prefs = {} }
 local ME = GetCurrentResourceName()
 local holds, keepMap, keepCar = {}, {}, {} -- which scripts want the HUD gone, or the map or speedometer kept
 local last = {}
@@ -46,6 +46,28 @@ local function findOther()
     end
 end
 H.other = findOther()
+
+-- Another map script (Ryder's Map and others) gets the map: then we never touch it, and keep its spot free
+local mapNames = {}
+for _, n in ipairs(Config.mapScripts or { 'ryders_map' }) do mapNames[n] = true end
+local function ourMap()
+    if Config.minimap == 'other' then return false end
+    if Config.minimap == 'blaze' or Config.minimap == 'off' then return true end
+    for n in pairs(mapNames) do
+        local s = GetResourceState(n)
+        if s == 'started' or s == 'starting' then return false end
+    end
+    return true
+end
+H.ownMap = ourMap()
+local function mapCheck()
+    local own = ourMap()
+    if own == H.ownMap then return end
+    H.ownMap = own
+    if own then H.mapAgain() end
+    H.send('room', { on = not own })
+    H.refresh()
+end
 
 local function allowed() return H.on and not H.other and not H.inv and LocalPlayer.state.isLoggedIn and not IsPauseMenuActive() end
 --- Somebody hides it, or a camera has the screen
@@ -110,9 +132,13 @@ for name, fn in pairs(API) do
     AddEventHandler(('__cfx_export_element_hud_%s'):format(name), function(setCB) if H.other ~= 'element_hud' then setCB(fn) end end)
 end
 
-AddEventHandler('onClientResourceStart', function(res) if names[res] then H.other = findOther() end end)
+AddEventHandler('onClientResourceStart', function(res)
+    if names[res] then H.other = findOther() end
+    if mapNames[res] then mapCheck() end
+end)
 AddEventHandler('onClientResourceStop', function(res)
     holds[res], keepMap[res], keepCar[res] = nil, nil, nil
     if res == ME then if not H.other and H.ownMap then DisplayRadar(true) end return end
     if names[res] then SetTimeout(500, function() H.other = findOther() if not H.other then H.mapAgain() end end) end
+    if mapNames[res] then SetTimeout(500, mapCheck) end
 end)

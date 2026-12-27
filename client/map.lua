@@ -39,8 +39,6 @@ local function apply(r)
     SetBigmapActive(false, false)
 end
 
-if not H.ownMap then return end -- another script has the map: everything below stays off
-
 -- a new screen size or safe zone: line it up again
 CreateThread(function()
     local was
@@ -49,16 +47,17 @@ CreateThread(function()
         local w, h = GetActiveScreenResolution()
         local now = ('%s %s %.3f'):format(w, h, GetSafeZoneSize())
         if now ~= was then was, waiting = now, true end
-        -- not before you're in, and never while another HUD runs: then the map is not ours
-        if waiting and rect and not H.other and LocalPlayer.state.isLoggedIn then apply(rect) end
+        -- not before you're in, and never while another HUD or map script runs: then the map is not ours
+        if waiting and rect and not H.other and H.ownMap and LocalPlayer.state.isLoggedIn then apply(rect) end
     end
 end)
 
 -- GTA draws its own health and armor bars under the map: take them away while it shows
 CreateThread(function()
-    local movie = RequestScaleformMovie('minimap')
+    local movie
     while true do
-        if H.other or IsRadarHidden() then Wait(500) else
+        if H.other or not H.ownMap or IsRadarHidden() then Wait(500) else
+            movie = movie or RequestScaleformMovie('minimap')
             BeginScaleformMovieMethod(movie, 'SETUP_HEALTH_ARMOUR')
             ScaleformMovieMethodAddParamInt(3)
             EndScaleformMovieMethod()

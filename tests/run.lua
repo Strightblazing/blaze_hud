@@ -230,4 +230,27 @@ for _, how in ipairs({ 'other', 'off', 'blaze' }) do
     elseif how == 'off' then ok(hidden and last == false and got.room == false, 'no minimap: it is hidden')
     else ok(calls == 1 and not hidden and touched > 0 and last == true and got.room == false and #got.never == 0, 'our own minimap: like before') end
 end
+-- ===================== Ryder's Map =====================
+for _, how in ipairs({ 'there', 'later', 'old config', 'blaze' }) do
+    local o, z = world()
+    ok(z.Config.minimap == 'auto', 'auto is the default') if how == 'old config' then z.Config.minimap, z.Config.mapScripts = nil, nil elseif how == 'blaze' then z.Config.minimap = 'blaze' end
+    local touched, hidden, last, room = 0, false, nil, nil
+    z.LocalPlayer = { state = { isLoggedIn = true } }
+    z.DisplayRadar = function(v) touched = touched + 1 hidden = not v end z.IsRadarHidden = function() return hidden end
+    z.IsPauseMenuActive = function() return false end z.GetRenderingCam = function() return -1 end z.SetNuiFocus = function() end z.PlayerPedId = function() return 1 end z.IsPedInAnyVehicle = function() return false end
+    z.SendNUIMessage = function(m) if m.action == 'show' and m.data.map ~= nil then last = m.data.map elseif m.action == 'room' then room = m.data.on end end
+    z.RegisterNUICallback = function(n, f) o.nui[n] = f end z.GetActiveScreenResolution = function() return 1920, 1080 end z.GetSafeZoneSize = function() return 1.0 end z.GetAspectRatio = function() return 16 / 9 end
+    for _, n in ipairs({ 'CreateRuntimeTxd', 'CreateRuntimeTextureFromImage', 'AddReplaceTexture', 'SetMinimapClipType', 'SetMinimapComponentPosition', 'SetBigmapActive', 'RequestScaleformMovie', 'BeginScaleformMovieMethod', 'ScaleformMovieMethodAddParamInt', 'EndScaleformMovieMethod' }) do z[n] = function() touched = touched + 1 end end
+    if how ~= 'later' then o.res.ryders_map = 'started' end
+    for _, f in ipairs({ 'state', 'map', 'menu' }) do o.load('client/' .. f .. '.lua') end
+    local got o.nui.ready({}, function(d) got = d end) o.nui.map({ left = 0.016, bottom = 0.0575, wide = 0.139, high = 0.2 }, function() end)
+    o.run(2000)
+    if how == 'blaze' then ok(last == true and touched > 0 and got.room == false, "'blaze' keeps our own map")
+    elseif how ~= 'later' then ok(touched == 0 and last == false and got.room == true, "Ryder's Map has the map: " .. how)
+    else
+        ok(last == true and touched > 0 and got.room == false, 'our map while it is not there')
+        o.res.ryders_map = 'started' z.TriggerEvent('onClientResourceStart', 'ryders_map') o.run(600) touched = 0 o.run(2000) ok(touched == 0 and last == false and room == true, 'it starts later: we let go')
+        o.res.ryders_map = 'stopped' z.TriggerEvent('onClientResourceStop', 'ryders_map') o.run(2000) ok(touched > 0 and last == true and room == false, 'it stops: our map is back')
+    end
+end
 print(('%d passed, %d failed'):format(pass, fail))

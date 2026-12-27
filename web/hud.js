@@ -46,10 +46,11 @@ const cash = n => (n < 0 ? '-' : '') + sign + Math.abs(n || 0).toLocaleString('e
 const dist = m => P.unit === 'mph' ? (m < 305 ? Math.round(m * 3.281 / 25) * 25 + ' ft' : (m / 1609.34).toFixed(1) + ' mi') : (m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km');
 const text = (e, t) => { t = String(t ?? ''); if (e.textContent !== t) e.textContent = t; };
 const items = [...hud.querySelectorAll('[data-i]')], parts = Object.fromEntries(items.map(e => [e.dataset.i, e])), part = k => parts[k];
+const gone = k => never.includes(k) || room && (k === 'map' || k === 'trip'); // another map script has the map
 let measured = ''; // measuring the screen is slow: only when something moved
 
 function draw() {
-  const mode = k => never.includes(k) ? 'off' : k === 'map' ? (P.map === 'off' ? 'off' : 'on') : P.show[k] || 'on', big = $('car');
+  const mode = k => gone(k) ? 'off' : k === 'map' ? (P.map === 'off' ? 'off' : 'on') : P.show[k] || 'on', big = $('car');
   body.style.setProperty('--c', P.col || S.color || '#e8edf1'); body.style.setProperty('--s', P.all / 100);
   body.className = [edit && 'edit', drag && 'dragging', (!P.dark || !V.hud) && 'noshade', V.low && 'low', room && 'room', P.life].filter(Boolean).join(' ');
   for (const k of ['job', 'rank', 'sign', 'duty']) text(part(k), S[k]);
@@ -183,8 +184,8 @@ let menu = false;
 function form() {
   $('all').value = P.all; $('col').value = P.col; $('dark').checked = P.dark; $('nmode').value = P.notes; $('ding').checked = P.ding; $('speedo').value = P.speedo; $('lifeSel').value = P.life; $('unit').value = P.unit;
   for (const k of 'xywh') $('f' + k).value = P.fix[k];
-  $('mapfit').hidden = never.includes('map');
-  $('list').innerHTML = Object.entries(GROUPS).map(([g, l]) => `<h2>${g}</h2>` + Object.entries(l).filter(([k]) => !never.includes(k)).map(([k, n]) => `<div class="row"><label for="s-${k}">${n}</label><select id="s-${k}" data-k="${k}"><option value="on">On</option>${k === 'map' ? '<option value="car">Only in a vehicle</option>' : ''}${SMART.includes(k) ? '<option value="need">When it matters</option>' : ''}<option value="off">Off</option></select></div>`).join('')).join('');
+  $('mapfit').hidden = gone('map');
+  $('list').innerHTML = Object.entries(GROUPS).map(([g, l]) => `<h2>${g}</h2>` + Object.entries(l).filter(([k]) => !gone(k)).map(([k, n]) => `<div class="row"><label for="s-${k}">${n}</label><select id="s-${k}" data-k="${k}"><option value="on">On</option>${k === 'map' ? '<option value="car">Only in a vehicle</option>' : ''}${SMART.includes(k) ? '<option value="need">When it matters</option>' : ''}<option value="off">Off</option></select></div>`).join('')).join('');
   for (const x of $('list').querySelectorAll('select')) x.value = x.dataset.k === 'map' ? P.map : P.show[x.dataset.k] || 'on';
 }
 $('list').addEventListener('change', e => { const k = e.target.dataset.k; if (k === 'map') P.map = e.target.value; else P.show[k] = e.target.value; settle(); });
@@ -265,6 +266,7 @@ const ON = {
   drive(d) { const { on, ...x } = d; Object.assign(S, x); if (on !== undefined && on !== S.drive) { S.drive = on; soon(); } else smooth(); },
   look(d) { if ('heading' in d) S.heading = d.heading; if ('talk' in d) { S.voice = d.talk; soon(); } else smooth(); },
   gun(d) { G = { ...G, ...d }; S.gun = G.on ? G : null; soon(); },
+  room(d) { room = !!d.on; mapSent = ''; if (menu) form(); draw(); placeMap(); },
   menu(d) { menu = d.on; if (menu) form(); else stopEdit(); draw(); },
   notify, samples,
 };

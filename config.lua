@@ -51,10 +51,12 @@ Config.inventory = 'auto'   -- 'auto', 'ox_inventory' or 'off' (ammo then comes 
 Config.voice     = 'auto'   -- 'auto', 'pma-voice' or 'off' (hides the voice piece)
 
 -- The minimap
---   'blaze' = Blaze HUD's own
+--   'auto'  = Blaze HUD's own, unless one of the map scripts below is running: then that one gets the map
+--   'blaze' = always Blaze HUD's own
 --   'other' = you have another minimap script: Blaze HUD never touches the map, and keeps the spot in the bottom left free
 --   'off'   = no minimap at all
-Config.minimap = 'blaze'
+Config.minimap = 'auto'
+Config.mapScripts = { 'ryders_map' } -- the folder names of map scripts it makes room for
 
 -- How things are written
 Config.clock = 12           -- 12 (8:05 PM) or 24 (20:05)

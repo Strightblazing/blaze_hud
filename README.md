@@ -31,7 +31,11 @@ Everything is in `config.lua`. The scripts it works with are found by themselves
 | `Config.fuel` | `'auto'`, a script with a `GetFuel` export such as `'LegacyFuel'`, `'off'` |
 | `Config.inventory` | `'auto'`, `'ox_inventory'`, `'off'` |
 | `Config.voice` | `'auto'`, `'pma-voice'`, `'off'` |
-| `Config.minimap` | `'blaze'`, `'other'` (you have another minimap script: Blaze HUD never touches the map), `'off'` |
+| `Config.minimap` | `'auto'` (ours, unless a map script such as Ryder's Map is running), `'blaze'`, `'other'` (you have another minimap script: Blaze HUD never touches the map), `'off'` |
+
+### Another minimap script
+
+Ryder's Map (`ryders_map`) is found by itself: Blaze HUD leaves the map to it and keeps the bottom left free. Players can move the other pieces in `/hud`. For another map script, add its folder name to `Config.mapScripts`, or set `Config.minimap = 'other'`.
 
 ### Add your own script
 
