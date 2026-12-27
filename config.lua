@@ -35,10 +35,13 @@ Config.notify = {
 --  Or write the name of your script. 'off' = don't use it at all.
 --  Is your script not in the list? Give its name and the export that has the answer, like this:
 --      Config.postal = { resource = 'my-postal', export = 'getPostal' }
+--      Config.seatbelt = { resource = 'my-seatbelt', export = 'IsBeltOn' }
+--  A postal script without an export: give its file with postals instead:
+--      Config.postal = { resource = 'my-postal', file = 'postals.json' }
 -- ============================================================
 Config.framework = 'auto'   -- 'auto', 'qbx_core' or 'qb-core'
-Config.postal    = 'auto'   -- 'auto', 'jc-postal', 'jc-postals', 'nearest-postal', { resource, export } or 'off'
-Config.seatbelt  = 'auto'   -- 'auto', 'mst_seatbelt', 'state' (qbx_seatbelt and others that set LocalPlayer.state.seatbelt), { resource, export } or 'off'
+Config.postal    = 'auto'   -- 'auto' (jc-postal, nearest-postal, and any script with a postal_file in its fxmanifest), the name of your script, { resource, export }, { resource, file } or 'off'
+Config.seatbelt  = 'auto'   -- 'auto' (mst_seatbelt, qbx_seatbelt, qb-smallresources, and scripts that set LocalPlayer.state.seatbelt), 'state', the name of your script, { resource, export } or 'off'
 Config.fuel      = 'auto'   -- 'auto' (blaze_fuel, ox_fuel, GTA's own), a script with a GetFuel export ('LegacyFuel', 'cdn-fuel', 'ps-fuel'...), { resource, export } or 'off'
 Config.inventory = 'auto'   -- 'auto', 'ox_inventory' or 'off' (ammo then comes from GTA itself)
 Config.voice     = 'auto'   -- 'auto', 'pma-voice' or 'off' (hides the voice piece)

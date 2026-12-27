@@ -57,16 +57,51 @@ local function clean(v)
     if type(v) == 'table' then v = v.code or v.postal end
     if type(v) == 'number' or type(v) == 'string' and v ~= '' then return tostring(v) end
 end
+-- Most postal scripts keep their postals in a file, and name it in their fxmanifest (postal_file). So a script we never
+-- heard of works too: we read its file and look for the closest one ourselves.
+local files = {}
+local function closest(res, file)
+    if GetResourceState(res) ~= 'started' then return end
+    file = file or GetResourceMetadata(res, 'postal_file', 0)
+    if type(file) ~= 'string' or file == '' then return end
+    local key = res .. '/' .. file
+    if files[key] == nil then
+        local list, raw = {}, LoadResourceFile(res, file)
+        local good, all = pcall(json.decode, raw and raw:gsub('^\239\187\191', '') or '')
+        for _, p in ipairs(good and type(all) == 'table' and all or {}) do
+            local x, y, code = tonumber(p.x), tonumber(p.y), clean(p.code)
+            if x and y and code then list[#list + 1] = { x, y, code } end
+        end
+        files[key] = list[1] and list or false
+        if not list[1] then print(('^3[blaze_hud]^7 no postals in %s'):format(key)) end
+    end
+    if not files[key] then return end
+    local c, best, code = GetEntityCoords(PlayerPedId()), nil, nil
+    for _, p in ipairs(files[key]) do
+        local far = (p[1] - c.x) ^ 2 + (p[2] - c.y) ^ 2
+        if not best or far < best then best, code = far, p[3] end
+    end
+    return code
+end
+local function postalOf(set)
+    if type(set) == 'table' then return set.export and clean(H.ask(set, GETS)) or closest(set.resource, set.file) end
+    return clean(H.ask(set, GETS)) or closest(set)
+end
 local function postal()
     local set = Config.postal
     if set == 'off' then return '' end
-    if set ~= 'auto' then return clean(H.ask(set, GETS)) or '' end
-    local v = clean(LocalPlayer.state.postal) or postalFrom and clean(H.ask(postalFrom, GETS))
+    if set ~= 'auto' then return postalOf(set) or '' end
+    local v = clean(LocalPlayer.state.postal) or postalFrom and postalOf(postalFrom)
     if v then return v end
     if GetGameTimer() < postalWait then return '' end
     postalWait = GetGameTimer() + 30000 -- none found: look again later
     for _, res in ipairs(POSTALS) do
-        v = clean(H.ask(res, GETS))
+        v = postalOf(res)
+        if v then postalFrom = res return v end
+    end
+    for i = 0, GetNumResources() - 1 do -- any other script with a postal file
+        local res = GetResourceByFindIndex(i)
+        v = res and GetResourceState(res) == 'started' and GetResourceMetadata(res, 'postal_file', 0) and postalOf(res)
         if v then postalFrom = res return v end
     end
     return ''
@@ -124,15 +159,28 @@ end
 
 -- ---------- your vehicle ----------
 local NOBELT = { [8] = true, [13] = true, [14] = true, [15] = true, [16] = true, [21] = true }
-local BELTS = { 'HasSeatbelt', 'hasSeatbelt', 'isSeatbeltOn', 'IsSeatbeltOn' }
+local BELTS = { 'HasSeatbelt', 'HasSeatbeltOn', 'hasSeatbelt', 'isSeatbeltOn', 'IsSeatbeltOn' }
+local BELTFROM = { { 'mst_seatbelt', { 'HasSeatbelt' } }, { 'qb-smallresources', { 'HasSeatbeltOn' } } }
+local heard -- what the seatbelt event last said, for scripts that have nothing else
+AddEventHandler('seatbelt:client:ToggleSeatbelt', function(on) if type(on) == 'boolean' then heard = on else heard = not heard end end)
+-- true = on, false = off, nil = nobody knows, and then there is no warning
 local function belted()
     local st, set = LocalPlayer.state, Config.seatbelt
-    if set == 'off' then return true end -- no warning
-    if set ~= 'state' then
-        local on = H.ask(set == 'auto' and 'mst_seatbelt' or set, BELTS)
-        if type(on) == 'boolean' then return on or st.harness and true or false end
+    if set == 'off' then return true end
+    if st.harness then return true end
+    local on
+    if set == 'auto' then
+        for _, b in ipairs(BELTFROM) do
+            on = H.ask(b[1], b[2])
+            if type(on) == 'boolean' then return on or H.ask(b[1], { 'HasHarness' }) == true end
+        end
+    elseif set ~= 'state' then
+        on = H.ask(set, BELTS)
+        if type(on) == 'boolean' then return on end
     end
-    return (st.seatbelt or st.harness) and true or false
+    if st.seatbelt ~= nil then return st.seatbelt and true or false end
+    if set == 'state' then return false end
+    return heard
 end
 local TANKS = { 'GetFuel', 'getFuel' }
 local function fuelOf(veh, st)
@@ -157,7 +205,7 @@ local function vehicleSlow(veh)
     local blink = GetVehicleIndicatorLights(veh)
     H.push('car', {
         fuel = pct(fuelOf(veh, st)), engine = pct(GetVehicleEngineHealth(veh) / 10), nitro = pct(st.nitrous or 0),
-        belt = not NOBELT[class] and not belted(), beam = (low == 1 or low == true or high == 1 or high == true),
+        belt = not NOBELT[class] and belted() == false, beam = (low == 1 or low == true or high == 1 or high == true),
         left = blink == 1 or blink == 3, right = blink == 2 or blink == 3,
         air = class == 15 or class == 16, bike = class == 13,
         miles = Config.mileage and class ~= 13 and floor(((st.blazeMeters or 0) + driven) / 160.934) / 10 or -1,
@@ -216,7 +264,7 @@ CreateThread(function()
         if H.ui and H.carVisible() then
             if n % (PD.job and 34 or 7) == 0 then readPlayer() end -- in case an event was missed
             stats()
-            if veh ~= 0 then vehicleSlow(veh) end
+            if veh ~= 0 then vehicleSlow(veh) elseif heard then heard = false end -- getting out takes it off
             bearings()
             if n % 3 == 0 then place() trip() end
             n = n + 1

@@ -20,6 +20,7 @@ local function world(side)
     env.GetNumResources = function() local n = 0 for _ in pairs(w.res) do n = n + 1 end return n end
     env.GetResourceByFindIndex = function(i) local l = {} for n in pairs(w.res) do l[#l + 1] = n end table.sort(l) return l[i + 1] end
     env.GetGameTimer = function() return w.clock end
+    env.GetResourceMetadata = function(r, k) return k == 'postal_file' and w.files and w.files[r] and w.files[r].named or nil end env.LoadResourceFile = function(r, f) return w.files and w.files[r] and w.files[r][f] or nil end
     env.CreateThread = function(f) w.threads[#w.threads + 1] = { co = coroutine.create(f), at = w.clock } end
     env.Wait = function(ms) coroutine.yield(ms) end
     env.SetTimeout = function(ms, f) w.threads[#w.threads + 1] = { co = coroutine.create(f), at = w.clock + ms } end
@@ -42,7 +43,7 @@ end
 
 -- ===================== your game =====================
 local c, e = world()
-local state = { isLoggedIn = true, proximity = { mode = 'Normal', index = 2, distance = 3.0 }, radioChannel = 3 }
+local state = { isLoggedIn = true, seatbelt = false, proximity = { mode = 'Normal', index = 2, distance = 3.0 }, radioChannel = 3 }
 c.veh, c.alive = 0, true
 local bag = { fuel = 40.4, nitrous = 0, blazeMeters = 16093.4 }
 local pd = { job = { name = 'police', type = 'leo', label = 'Police', onduty = true, grade = { name = 'Sergeant', level = 3 } }, money = { cash = 100, bank = 2000 }, metadata = { hunger = 80, thirst = 60, callsign = '2L-14' } }
@@ -179,6 +180,30 @@ do
     j.res['qb-core'] = 'started' j.other['qb-core'] = { GetCoreObject = function() return { Functions = { GetPlayer = function(i) return ppl[i] and { PlayerData = ppl[i] } end }, Shared = { Jobs = JOBS } } end }
     local _, _, s8 = see(1) ok(s8 == s1, 'job: the same on QBCore')
 end
+-- ===================== other seatbelt and postal scripts =====================
+do
+    local belt = function() c.run(700) return screen.car.belt end
+    local post = function() c.run(31500) return screen.place.postal end
+    c.veh = 5 c.run(1000)
+    state.seatbelt = nil ok(belt() == false, 'no seatbelt script: no warning')
+    c.res['qb-smallresources'] = 'started' local q = { on = false, h = false } c.other['qb-smallresources'] = { HasSeatbeltOn = function() return q.on end, HasHarness = function() return q.h end }
+    ok(belt() == true, 'qb-smallresources: off') q.on = true ok(belt() == false, 'qb-smallresources: on') q.on, q.h = false, true ok(belt() == false, 'qb-smallresources: harness') c.res['qb-smallresources'] = nil
+    c.res.mst_seatbelt = 'started' c.other.mst_seatbelt = { HasSeatbelt = function() return q.on end } q.on = false ok(belt() == true, 'mst_seatbelt: off') q.on = true ok(belt() == false, 'mst_seatbelt: on') c.res.mst_seatbelt = nil
+    state.seatbelt = false ok(belt() == true, 'state: off') state.seatbelt = true ok(belt() == false, 'state: on') state.seatbelt = false state.harness = true ok(belt() == false, 'state: harness') state.seatbelt, state.harness = nil, nil
+    e.Config.seatbelt = { resource = 'my-belt', export = 'IsBeltOn' } c.res['my-belt'] = 'started' c.other['my-belt'] = { IsBeltOn = function() return q.on end } ok(belt() == false, 'your own: on') q.on = false ok(belt() == true, 'your own: off') e.Config.seatbelt = 'auto'
+    e.TriggerEvent('seatbelt:client:ToggleSeatbelt') ok(belt() == false, 'event: on') e.TriggerEvent('seatbelt:client:ToggleSeatbelt') ok(belt() == true, 'event: off') e.TriggerEvent('seatbelt:client:ToggleSeatbelt', true) ok(belt() == false, 'event with the answer') c.veh = 0 c.run(700) c.veh = 5 ok(belt() == true, 'getting out takes it off')
+    e.Config.seatbelt = 'off' ok(belt() == false, 'seatbelt off: no warning') e.Config.seatbelt = 'auto' state.seatbelt = false
+
+    local was = e.json.decode
+    e.json.decode = function(s) if s == 'LIST' then return { { x = 900, y = 0, code = 'far' }, { x = '20', y = 5, code = 101 }, { y = 1 } } elseif s == 'BAD' then error('bad json') end return was(s) end
+    c.res['jc-postal'] = nil ok(post() == '', 'no postal script: nothing')
+    c.files = { ['some-postals'] = { named = 'p.json', ['p.json'] = '\239\187\191LIST' }, broken = { named = 'x.json', ['x.json'] = 'BAD' }, plain = { ['data/a.json'] = 'LIST' } }
+    c.res.broken = 'started' ok(post() == '', 'a broken file: nothing, no error') c.res['some-postals'] = 'started' ok(post() == '101', 'any script with a postal_file, the closest one')
+    c.res['some-postals'] = 'stopped' ok(post() == '', 'gone when it stops') c.res.plain = 'started' e.Config.postal = { resource = 'plain', file = 'data/a.json' } ok(post() == '101', 'your own file')
+    c.res['some-postals'] = 'started' e.Config.postal = 'some-postals' ok(post() == '101', 'only the name of the script') e.Config.postal = 'auto' state.postal = 'S1' ok(post() == 'S1', 'a script that sets the state') state.postal = nil
+    c.res['some-postals'], c.res['jc-postal'] = nil, 'started' ok(post() == '382', 'jc-postal again') e.json.decode = was c.veh = 0
+end
+
 -- ===================== another minimap script =====================
 for _, how in ipairs({ 'other', 'off', 'blaze' }) do
     local o, z = world()

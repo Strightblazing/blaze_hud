@@ -26,14 +26,20 @@ Everything is in `config.lua`. The scripts it works with are found by themselves
 | Setting | What you can write |
 |---|---|
 | `Config.framework` | `'auto'`, `'qbx_core'`, `'qb-core'` |
-| `Config.postal` | `'auto'`, `'jc-postal'`, `'nearest-postal'`, `'off'` |
-| `Config.seatbelt` | `'auto'`, `'mst_seatbelt'`, `'state'`, `'off'` |
+| `Config.postal` | `'auto'`, the name of your script, `'off'` |
+| `Config.seatbelt` | `'auto'`, the name of your script, `'state'`, `'off'` |
 | `Config.fuel` | `'auto'`, a script with a `GetFuel` export such as `'LegacyFuel'`, `'off'` |
 | `Config.inventory` | `'auto'`, `'ox_inventory'`, `'off'` |
 | `Config.voice` | `'auto'`, `'pma-voice'`, `'off'` |
 | `Config.minimap` | `'blaze'`, `'other'` (you have another minimap script: Blaze HUD never touches the map), `'off'` |
 
 For postal, seatbelt and fuel you can also point at any script: `{ resource = 'my-postal', export = 'getPostal' }`.
+
+**Postals** found by `'auto'`: jc-postal, nearest-postal, and any script that names its `postal_file` in its fxmanifest. No export? Point at the file: `{ resource = 'my-postal', file = 'postals.json' }`. Use the postals that belong to your map, or the numbers won't match what players see.
+
+**Seatbelts** found by `'auto'`: mst_seatbelt, qbx_seatbelt, qb-smallresources, scripts that set `LocalPlayer.state.seatbelt`, and scripts that send `seatbelt:client:ToggleSeatbelt`. If none of them is there, the warning stays away.
+
+**Your own script** can also just tell it: `LocalPlayer.state:set('seatbelt', true, false)` or `LocalPlayer.state:set('postal', '382', false)`.
 
 Also there: 12 or 24 hour clock, money sign, job colors, what players start with (`Config.start`), and pieces nobody gets (`Config.never`).
 
