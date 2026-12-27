@@ -2,7 +2,7 @@
 
 A cinematic HUD for **Qbox** (and QBCore) with its own notifications, by Blaze Scriptworks. Free and open source (GPL-3.0).
 
-![Blaze HUD](docs/preview.jpg)
+![Blaze HUD](docs/hud.jpg)
 
 - Compass with your waypoint, minimap with next turn, street, area and postal
 - Health, armor, hunger, thirst, stamina, stress and voice, as rings, lines or blocks
