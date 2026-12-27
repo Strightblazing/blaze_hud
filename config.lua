@@ -76,7 +76,9 @@ Config.key = ''             -- a key for the HUD settings, like 'F7'. '' = none 
 -- Your job on the screen: rank, duty and pay. Staff also see the job name, the rank numbers and the /setjob line.
 -- To make Qbox's own /job show this too, add the lines from README.md to qbx_core.
 Config.job = {
-    command = 'jobinfo',        -- /jobinfo    staff: /jobinfo 12 (a player), /jobinfo police (a job), /jobinfo list (all jobs)
+    command = 'jobinfo',        -- /jobinfo    staff: /jobinfo 12 (a player), /jobinfo police (a job)
+    list = 'joblist',           -- every job name on the server. Only for admins: players don't even see this command
+    listGroup = 'group.admin',  -- who may use that one
     staff = 'command.setjob',   -- who gets the staff part: everybody with this permission (admins have it by themselves)
     time = 20000,               -- how long it stays (1000 = 1 second)
 }

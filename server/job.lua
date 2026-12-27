@@ -95,12 +95,12 @@ local function everything()
 end
 
 --- who: nothing = you. Staff can also give a player ID, a job name, or 'list'. true = it's on the screen (or they were told why not).
-local function showJob(src, who)
+local function showJob(src, who, admin)
     src = tonumber(src)
     if not src or src <= 0 or not framework() then return false end
     who = who ~= nil and tostring(who):lower() or ''
     local function no(text) TriggerClientEvent('blaze_hud:notify', src, { title = 'Job', description = text, type = 'error' }) return true end
-    local staff = IsPlayerAceAllowed(src, C.staff)
+    local staff = admin or IsPlayerAceAllowed(src, C.staff)
     if who == '' and not playerData(src) then return false end
     if who ~= '' and not staff then return no('Only staff can look up other jobs.') end
     local title, rows
@@ -110,18 +110,27 @@ local function showJob(src, who)
         if not title then return no('Nobody with that ID is here.') end
     else
         local job = allJobs()[who]
-        if not job then return no(('There is no job called %s. Type list to see them all.'):format(who)) end
+        if not job then return no(('There is no job called %s. Type /%s to see them all.'):format(who, C.list or 'joblist')) end
         title, rows = job.label or who, {}
         setup(rows, who, job)
     end
     TriggerClientEvent('blaze_hud:job', src, { title = title, rows = rows })
     return true
 end
-exports('showJob', showJob)
+exports('showJob', function(src, who) return showJob(src, who) end)
 
 if C.command and C.command ~= '' then
     lib.addCommand(C.command, {
         help = 'Your job, rank and pay',
-        params = { { name = 'who', help = 'Staff: a player ID, a job name, or list', optional = true } },
+        params = { { name = 'who', help = 'Staff: a player ID or a job name', optional = true } },
     }, function(src, args) showJob(src, args.who) end)
+end
+
+-- Its own command for admins, so players never see it while typing
+if C.list and C.list ~= '' then
+    lib.addCommand(C.list, {
+        help = 'Every job name on the server, or one job with its ranks',
+        params = { { name = 'job', help = 'A job name (leave empty for all)', optional = true } },
+        restricted = C.listGroup or 'group.admin',
+    }, function(src, args) showJob(src, args.job or 'list', true) end)
 end

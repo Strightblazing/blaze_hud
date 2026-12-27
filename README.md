@@ -71,14 +71,14 @@ Each type has its own color and sound (`Config.notify.types`). `/notifytest` sho
 |---|---|
 | `/jobinfo 12` | the job of the player with ID 12 |
 | `/jobinfo police` | that job, with all its ranks |
-| `/jobinfo list` | every job name on the server |
+| `/joblist` | every job name on the server (its own command, only for admins) |
 
 To make Qbox's own `/job` do the same, change that command in `qbx_core/server/commands.lua` to:
 
 ```lua
 lib.addCommand('job', {
     help = locale('command.job.help'),
-    params = { { name = 'who', help = 'Staff: a player ID, a job name, or list', optional = true } },
+    params = { { name = 'who', help = 'Staff: a player ID or a job name', optional = true } },
 }, function(source, args)
     if GetResourceState('blaze_hud') == 'started' then
         local ok, shown = pcall(function() return exports.blaze_hud:showJob(source, args.who) end)

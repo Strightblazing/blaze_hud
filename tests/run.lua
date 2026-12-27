@@ -152,8 +152,8 @@ s.run(6000) ok(s.said and s.said:find('README'), 'tells you when ox_lib misses t
 -- ===================== /job =====================
 do
     local j, y = world()
-    local jobcmd, boss = nil, true
-    y.lib = { addCommand = function(n, _, f) if n == 'jobinfo' then jobcmd = f end end }
+    local jobcmd, listcmd, listopt, boss = nil, nil, nil, true
+    y.lib = { addCommand = function(n, o, f) if n == 'jobinfo' then jobcmd = f elseif n == 'joblist' then listcmd, listopt = f, o end end }
     y.IsPlayerAceAllowed = function(p, a) return p == 1 and a == 'command.setjob' and boss end
     local JOBS = { police = { label = 'State Police', type = 'leo', defaultDuty = false, grades = { [0] = { name = 'Cadet', payment = 50 }, [4] = { name = 'Sergeant', payment = 110 }, [10] = { name = 'Chief', payment = 200, isboss = true } } }, tow = { label = 'Towing', grades = { ['0'] = { name = 'Driver', payment = 40 }, ['1'] = { name = 'Lead', payment = 60 } } } }
     local ppl = { [1] = { job = { name = 'police', label = 'State Police', onduty = true, payment = 110, grade = { name = 'Sergeant', level = 4 } }, jobs = { police = 4, tow = 1 }, gang = { name = 'none' }, charinfo = {} }, [2] = { job = { name = 'gone', label = 'Old Job', payment = 0, grade = { name = 'X', level = 3 } }, charinfo = { firstname = 'Mara', lastname = 'Quinn' }, gang = { name = 'ballas', label = 'Ballas', grade = { name = 'OG', level = 2 } } } }
@@ -173,6 +173,8 @@ do
     local _, b6, _, d6 = see(1, 'nope') ok(b6 == 'blaze_hud:notify' and d6:find('nope'), 'job: a wrong name') local _, _, _, d7 = see(1, 99) ok(d7:find('Nobody'), 'job: a wrong ID')
     ok(see(0) == false and see(5) == false and see('x') == false, 'job: the console, or somebody still loading, gets the old answer')
     j.client = {} jobcmd(1, { who = 'police' }) ok(j.client[1] and j.client[1][3].title == 'State Police', 'job: the command')
+    ok(listopt.restricted == 'group.admin', 'joblist: only admins') j.client = {} listcmd(2, {}) ok(j.client[1][3].title == 'All jobs', 'joblist: all of them') j.client = {} listcmd(2, { job = 'tow' }) ok(j.client[1][3].title == 'Towing', 'joblist: one job')
+    j.client = {} j.exp.showJob(2, 'list', true) ok(j.client[1][1] == 'blaze_hud:notify', 'job: another script can\'t skip the staff check by accident')
     j.res.qbx_core = nil ok(see(1) == false, 'job: no framework')
     j.res['qb-core'] = 'started' j.other['qb-core'] = { GetCoreObject = function() return { Functions = { GetPlayer = function(i) return ppl[i] and { PlayerData = ppl[i] } end }, Shared = { Jobs = JOBS } } end }
     local _, _, s8 = see(1) ok(s8 == s1, 'job: the same on QBCore')
