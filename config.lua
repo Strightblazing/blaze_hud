@@ -43,6 +43,12 @@ Config.fuel      = 'auto'   -- 'auto' (blaze_fuel, ox_fuel, GTA's own), a script
 Config.inventory = 'auto'   -- 'auto', 'ox_inventory' or 'off' (ammo then comes from GTA itself)
 Config.voice     = 'auto'   -- 'auto', 'pma-voice' or 'off' (hides the voice piece)
 
+-- The minimap
+--   'blaze' = Blaze HUD's own
+--   'other' = you have another minimap script: Blaze HUD never touches the map, and keeps the spot in the bottom left free
+--   'off'   = no minimap at all
+Config.minimap = 'blaze'
+
 -- How things are written
 Config.clock = 12           -- 12 (8:05 PM) or 24 (20:05)
 Config.currency = '$'       -- the sign in front of money

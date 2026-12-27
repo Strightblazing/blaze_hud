@@ -31,6 +31,7 @@ Everything is in `config.lua`. The scripts it works with are found by themselves
 | `Config.fuel` | `'auto'`, a script with a `GetFuel` export such as `'LegacyFuel'`, `'off'` |
 | `Config.inventory` | `'auto'`, `'ox_inventory'`, `'off'` |
 | `Config.voice` | `'auto'`, `'pma-voice'`, `'off'` |
+| `Config.minimap` | `'blaze'`, `'other'` (you have another minimap script: Blaze HUD never touches the map), `'off'` |
 
 For postal, seatbelt and fuel you can also point at any script: `{ resource = 'my-postal', export = 'getPostal' }`.
 

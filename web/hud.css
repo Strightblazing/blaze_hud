@@ -5,6 +5,7 @@ body{--c:#e8edf1;--s:1;user-select:none}
 button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 #shade{transition:opacity .5s;position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 48% 52% at 0 100%,#000c,transparent),radial-gradient(ellipse 42% 52% at 100% 100%,#000b,transparent),radial-gradient(ellipse 40% 42% at 100% 0,#000a,transparent),linear-gradient(#0008,transparent 13%)}
+.room #shade{background:radial-gradient(ellipse 42% 52% at 100% 100%,#000b,transparent),radial-gradient(ellipse 40% 42% at 100% 0,#000a,transparent),linear-gradient(#0008,transparent 13%)} /* not over another script's map */
 .noshade #shade{opacity:0}
 /* pieces */
 .p{position:fixed;--k:1;--u:calc(1vh*var(--s)*var(--k));font-size:calc(1.7*var(--u));line-height:1.25;transform:translate(calc(var(--x,0)*1vw),calc(var(--y,0)*1vh));text-shadow:0 1px 2px #000d,0 0 .8em #000b;transition:opacity .5s;white-space:nowrap}

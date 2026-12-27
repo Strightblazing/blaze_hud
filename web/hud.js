@@ -24,7 +24,7 @@ for (let d = -180; d <= 540; d += 15) { const n = (d + 360) % 360, m = { 0: 'N',
 $('strip').innerHTML = tape + '<div id="mks" data-i="marks"></div>';
 
 /* ---------- what each player picked ---------- */
-let START = { speedo: 'round', life: 'rings', unit: 'mph', map: 'on', size: 100, dark: true, notifications: 'on', sound: true, show: {} }, most = 4, never = [], sign = '$';
+let START = { speedo: 'round', life: 'rings', unit: 'mph', map: 'on', size: 100, dark: true, notifications: 'on', sound: true, show: {} }, most = 4, room = false, never = [], sign = '$';
 const fresh = () => ({ all: num(START.size, 70, 140, 100), notes: one(START.notifications, ['on', 'big', 'off'], 'on'), ding: START.sound !== false, speedo: START.speedo, life: START.life, unit: START.unit, map: START.map, col: '', dark: START.dark !== false, fix: { x: 0, y: 0, w: 100, h: 100 }, show: { armor: 'need', hunger: 'need', thirst: 'need', stamina: 'need', stress: 'need', engine: 'need', ...START.show }, pos: {} });
 const one = (v, list, def) => list.includes(v) ? v : def, num = (v, lo, hi, def) => Number.isFinite(+v) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, +v)) : def;
 let P = fresh();
@@ -51,7 +51,7 @@ let measured = ''; // measuring the screen is slow: only when something moved
 function draw() {
   const mode = k => never.includes(k) ? 'off' : k === 'map' ? (P.map === 'off' ? 'off' : 'on') : P.show[k] || 'on', big = $('car');
   body.style.setProperty('--c', P.col || S.color || '#e8edf1'); body.style.setProperty('--s', P.all / 100);
-  body.className = [edit && 'edit', drag && 'dragging', (!P.dark || !V.hud) && 'noshade', V.low && 'low', P.life].filter(Boolean).join(' ');
+  body.className = [edit && 'edit', drag && 'dragging', (!P.dark || !V.hud) && 'noshade', V.low && 'low', room && 'room', P.life].filter(Boolean).join(' ');
   for (const k of ['job', 'rank', 'sign', 'duty']) text(part(k), S[k]);
   text(part('street'), S.street); text(part('cross'), S.cross && 'near ' + S.cross); text(part('zone'), S.zone); text(part('postal'), S.postal && 'Postal ' + S.postal);
   text(part('clock'), S.clock); text(part('weather'), S.weather); text($('sid'), S.id); text($('cash'), cash(S.cash)); text($('bank'), cash(S.bank));
@@ -100,7 +100,7 @@ function draw() {
   for (const u of document.querySelectorAll('.unit')) text(u, P.unit);
   // which pieces show
   const up = { notes: V.notes && (P.notes !== 'off' || live.length > 0), map: V.map, life: any('health', 'armor'), needs: any('hunger', 'thirst', 'stamina', 'stress'), place: any('street', 'cross', 'zone', 'postal'), voice: vis.voice, compass: vis.compass, who: any('job', 'rank', 'sign', 'duty'), money: any('cash', 'bank'), pid: any('id', 'clock', 'weather'), gun: vis.weapon, car: driving && any('speed', 'gear', 'rpm', 'fuel', 'engine', 'belt', 'nitro', 'miles', 'lights', 'alt') };
-  body.style.setProperty('--bx', V.map ? '3vw' : '1.6vw'); body.style.setProperty('--mk', V.map ? P.pos.map?.k || 1 : 0);
+  body.style.setProperty('--bx', V.map || room ? '3vw' : '1.6vw'); body.style.setProperty('--mk', V.map || room ? P.pos.map?.k || 1 : 0);
   body.style.setProperty('--lk', P.pos.life?.k || 1); body.style.setProperty('--lw', vis.health && vis.armor ? 14.6 : vis.health || vis.armor ? 7.6 : 0);
   for (const id in NAMES) {
     const e = $(id), q = P.pos[id] || {}, stage = id === 'notes' || id === 'map' ? true : id === 'compass' || id === 'car' ? V.car : V.hud;
@@ -183,6 +183,7 @@ let menu = false;
 function form() {
   $('all').value = P.all; $('col').value = P.col; $('dark').checked = P.dark; $('nmode').value = P.notes; $('ding').checked = P.ding; $('speedo').value = P.speedo; $('lifeSel').value = P.life; $('unit').value = P.unit;
   for (const k of 'xywh') $('f' + k).value = P.fix[k];
+  $('mapfit').hidden = never.includes('map');
   $('list').innerHTML = Object.entries(GROUPS).map(([g, l]) => `<h2>${g}</h2>` + Object.entries(l).filter(([k]) => !never.includes(k)).map(([k, n]) => `<div class="row"><label for="s-${k}">${n}</label><select id="s-${k}" data-k="${k}"><option value="on">On</option>${k === 'map' ? '<option value="car">Only in a vehicle</option>' : ''}${SMART.includes(k) ? '<option value="need">When it matters</option>' : ''}<option value="off">Off</option></select></div>`).join('')).join('');
   for (const x of $('list').querySelectorAll('select')) x.value = x.dataset.k === 'map' ? P.map : P.show[x.dataset.k] || 'on';
 }
@@ -270,6 +271,6 @@ const ON = {
 let G = {};
 addEventListener('message', ({ data: m }) => { if (m && ON[m.action]) ON[m.action](m.data || {}); });
 addEventListener('resize', () => { mapSent = ''; settle(); });
-post('ready').then(r => { Object.assign(START, r.start); most = r.most || 4; never = Array.isArray(r.never) ? r.never : []; sign = r.currency ?? '$'; for (const k in r.colors || {}) if (KIND[k]) KIND[k][0] = r.colors[k]; P = load(r.prefs); mapSent = ''; draw(); placeMap(); });
+post('ready').then(r => { Object.assign(START, r.start); most = r.most || 4; never = Array.isArray(r.never) ? r.never : []; room = !!r.room; sign = r.currency ?? '$'; for (const k in r.colors || {}) if (KIND[k]) KIND[k][0] = r.colors[k]; P = load(r.prefs); mapSent = ''; draw(); placeMap(); });
 draw();
 }

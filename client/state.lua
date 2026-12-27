@@ -1,5 +1,5 @@
 -- What is on screen, and the exports other scripts use to hide it.
-H = { on = GetResourceKvpString('off') ~= '1', cam = false, inv = false, menu = false, ui = false, prefs = {} }
+H = { ownMap = Config.minimap ~= 'other', on = GetResourceKvpString('off') ~= '1', cam = false, inv = false, menu = false, ui = false, prefs = {} }
 local ME = GetCurrentResourceName()
 local holds, keepMap, keepCar = {}, {}, {} -- which scripts want the HUD gone, or the map or speedometer kept
 local last = {}
@@ -45,7 +45,7 @@ local function away() return next(holds) ~= nil or H.cam end
 function H.visible() return allowed() and not away() and true or false end
 function H.carVisible() return allowed() and (not away() or next(keepCar) ~= nil) and true or false end
 function H.mapVisible()
-    if not allowed() or H.never and H.never.map then return false end
+    if not allowed() or not H.ownMap or H.never and H.never.map then return false end
     if away() and next(keepMap) == nil then return false end
     local mode = H.prefs.map or Config.start.map
     return mode == 'on' or mode == 'car' and IsPedInAnyVehicle(PlayerPedId(), false) or false
@@ -57,7 +57,7 @@ function H.refresh()
     H.cam = Config.hideInCameras and GetRenderingCam() ~= -1 or false
     local map, shown = H.mapVisible(), H.visible()
     if shown ~= wasShown then wasShown = shown TriggerEvent('blaze_hud:shown', shown) end
-    if H.other then radar = nil else -- the other HUD may change the map, so start over when it's gone
+    if H.other or not H.ownMap then radar = nil else -- the other HUD may change the map, so start over when it's gone
         -- turned on only when that changes, so a script that hides the map for a moment (a camera) can
         if map ~= radar then radar = map DisplayRadar(map) elseif not map and not IsRadarHidden() then DisplayRadar(false) end
     end
@@ -105,6 +105,6 @@ end
 AddEventHandler('onClientResourceStart', function(res) if names[res] then H.other = findOther() end end)
 AddEventHandler('onClientResourceStop', function(res)
     holds[res], keepMap[res], keepCar[res] = nil, nil, nil
-    if res == ME then if not H.other then DisplayRadar(true) end return end
+    if res == ME then if not H.other and H.ownMap then DisplayRadar(true) end return end
     if names[res] then SetTimeout(500, function() H.other = findOther() if not H.other then H.mapAgain() end end) end
 end)

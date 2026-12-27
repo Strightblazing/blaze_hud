@@ -39,6 +39,8 @@ local function apply(r)
     SetBigmapActive(false, false)
 end
 
+if not H.ownMap then return end -- another script has the map: everything below stays off
+
 -- a new screen size or safe zone: line it up again
 CreateThread(function()
     local was

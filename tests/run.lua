@@ -179,4 +179,25 @@ do
     j.res['qb-core'] = 'started' j.other['qb-core'] = { GetCoreObject = function() return { Functions = { GetPlayer = function(i) return ppl[i] and { PlayerData = ppl[i] } end }, Shared = { Jobs = JOBS } } end }
     local _, _, s8 = see(1) ok(s8 == s1, 'job: the same on QBCore')
 end
+-- ===================== another minimap script =====================
+for _, how in ipairs({ 'other', 'off', 'blaze' }) do
+    local o, z = world()
+    z.Config.minimap = how
+    local calls, hidden, last = 0, false, nil
+    z.LocalPlayer = { state = { isLoggedIn = true } }
+    z.DisplayRadar = function(v) calls = calls + 1 hidden = not v end z.IsRadarHidden = function() return hidden end
+    z.IsPauseMenuActive = function() return false end z.GetRenderingCam = function() return -1 end z.SetNuiFocus = function() end z.PlayerPedId = function() return 1 end z.IsPedInAnyVehicle = function() return false end
+    z.SendNUIMessage = function(m) if m.action == 'show' and m.data.map ~= nil then last = m.data.map end end
+    z.RegisterNUICallback = function(n, f) o.nui[n] = f end z.GetActiveScreenResolution = function() return 1920, 1080 end z.GetSafeZoneSize = function() return 1.0 end z.GetAspectRatio = function() return 16 / 9 end
+    local touched = 0
+    for _, n in ipairs({ 'CreateRuntimeTxd', 'CreateRuntimeTextureFromImage', 'AddReplaceTexture', 'SetMinimapClipType', 'SetMinimapComponentPosition', 'SetBigmapActive', 'RequestScaleformMovie', 'BeginScaleformMovieMethod', 'ScaleformMovieMethodAddParamInt', 'EndScaleformMovieMethod' }) do z[n] = function() touched = touched + 1 end end
+    for _, f in ipairs({ 'state', 'map', 'menu' }) do o.load('client/' .. f .. '.lua') end
+    local got o.nui.ready({}, function(d) got = d end) o.nui.map({ left = 0.016, bottom = 0.0575, wide = 0.139, high = 0.2 }, function() end)
+    o.run(2000)
+    if how == 'other' then
+        ok(calls == 0 and touched == 0 and not hidden and last == false, 'other minimap: the map is never touched') ok(got.room == true and got.never[1] == 'map', 'other minimap: the spot stays free')
+        z.H.toggle(false) o.run(500) z.H.toggle(true) o.run(500) for _, f in ipairs(o.events.onClientResourceStop) do f('blaze_hud') end ok(calls == 0, 'other minimap: also not when the HUD goes away or stops')
+    elseif how == 'off' then ok(hidden and last == false and got.room == false, 'no minimap: it is hidden')
+    else ok(calls == 1 and not hidden and touched > 0 and last == true and got.room == false and #got.never == 0, 'our own minimap: like before') end
+end
 print(('%d passed, %d failed'):format(pass, fail))
