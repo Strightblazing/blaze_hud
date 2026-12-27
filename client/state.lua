@@ -96,6 +96,28 @@ end
 
 CreateThread(function() while true do H.refresh() Wait(150) end end)
 
+-- Ryder's Map tells where it is on the screen (0.0 to 1.0), and gets wider in a vehicle: our pieces follow it.
+-- edge = where that map ends, in percent of the screen width. 0 = it isn't in our corner, -1 = it doesn't say.
+function H.mapEdge()
+    for n in pairs(mapNames) do
+        local b = H.ask(n, { 'GetMinimapBounds' })
+        if type(b) == 'table' then
+            local x, y, w, h = tonumber(b.x), tonumber(b.y), tonumber(b.width or b.w), tonumber(b.height or b.h)
+            if x and y and w and h and w > 0 and w < 1 and x >= 0 and x < 1 then
+                if x > 0.4 or y + h < 0.6 then return 0 end
+                return math.floor((x + w) * 1000 + 0.5) / 10
+            end
+        end
+    end
+    return -1
+end
+CreateThread(function()
+    while true do
+        if H.ui and not H.ownMap then H.push('room', { edge = H.mapEdge() }) end
+        Wait(500)
+    end
+end)
+
 function H.toggle(on)
     if H.other then return end -- the other HUD may use the same command
     if on == nil then on = not H.on end

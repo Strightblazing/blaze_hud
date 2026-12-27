@@ -57,7 +57,7 @@ Config.voice     = 'auto'   -- 'auto', 'pma-voice' or 'off' (hides the voice pie
 --   'off'   = no minimap at all
 Config.minimap = 'auto'
 Config.mapScripts = { 'ryders_map' } -- the folder names of map scripts it makes room for
-Config.mapSpace = 'auto'    -- how much of the left side stays free for that map: 'auto', or a percent of the screen width such as 25 if you made it bigger
+Config.mapSpace = 'auto'    -- how much of the left side stays free for that map: 'auto' (follows the size of Ryder's Map), or a percent of the screen width such as 25
 
 -- How things are written
 Config.clock = 12           -- 12 (8:05 PM) or 24 (20:05)

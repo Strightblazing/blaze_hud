@@ -238,7 +238,7 @@ for _, how in ipairs({ 'there', 'later', 'old config', 'blaze' }) do
     z.LocalPlayer = { state = { isLoggedIn = true } }
     z.DisplayRadar = function(v) touched = touched + 1 hidden = not v end z.IsRadarHidden = function() return hidden end
     z.IsPauseMenuActive = function() return false end z.GetRenderingCam = function() return -1 end z.SetNuiFocus = function() end z.PlayerPedId = function() return 1 end z.IsPedInAnyVehicle = function() return false end
-    z.SendNUIMessage = function(m) if m.action == 'show' and m.data.map ~= nil then last = m.data.map elseif m.action == 'room' then room = m.data.on end end
+    z.SendNUIMessage = function(m) if m.action == 'show' and m.data.map ~= nil then last = m.data.map elseif m.action == 'room' and m.data.on ~= nil then room = m.data.on end end
     z.RegisterNUICallback = function(n, f) o.nui[n] = f end z.GetActiveScreenResolution = function() return 1920, 1080 end z.GetSafeZoneSize = function() return 1.0 end z.GetAspectRatio = function() return 16 / 9 end
     for _, n in ipairs({ 'CreateRuntimeTxd', 'CreateRuntimeTextureFromImage', 'AddReplaceTexture', 'SetMinimapClipType', 'SetMinimapComponentPosition', 'SetBigmapActive', 'RequestScaleformMovie', 'BeginScaleformMovieMethod', 'ScaleformMovieMethodAddParamInt', 'EndScaleformMovieMethod' }) do z[n] = function() touched = touched + 1 end end
     if how ~= 'later' then o.res.ryders_map = 'started' end
@@ -251,6 +251,9 @@ for _, how in ipairs({ 'there', 'later', 'old config', 'blaze' }) do
     else
         ok(last == true and touched > 0 and got.room == false, 'our map while it is not there')
         o.res.ryders_map = 'started' z.TriggerEvent('onClientResourceStart', 'ryders_map') o.run(600) touched = 0 o.run(2000) ok(touched == 0 and last == false and room == true, 'it starts later: we let go')
+        local b o.other = { ryders_map = { GetMinimapBounds = function() return b end } }
+        local edge local was = z.SendNUIMessage z.SendNUIMessage = function(m) if m.action == 'room' and m.data.edge then edge = m.data.edge end was(m) end
+        b = { x = 0.022, y = 0.77, width = 0.169, height = 0.175 } o.run(1100) ok(edge == 19.1, 'where that map ends') b.width = 0.1875 o.run(1100) ok(edge == 21, 'wider in a vehicle') b.x = 0.8 o.run(1100) ok(edge == 0, 'on the other side') b = { x = 0.02, y = 0.02, w = 0.17, h = 0.17 } o.run(1100) ok(edge == 0, 'at the top') b = 'what' o.run(1100) ok(edge == -1, 'no answer we know')
         o.res.ryders_map = 'stopped' z.TriggerEvent('onClientResourceStop', 'ryders_map') o.run(2000) ok(touched > 0 and last == true and room == false, 'it stops: our map is back')
     end
 end

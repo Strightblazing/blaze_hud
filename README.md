@@ -35,7 +35,7 @@ Everything is in `config.lua`. The scripts it works with are found by themselves
 
 ### Another minimap script
 
-Ryder's Map (`ryders_map`) is found by itself: Blaze HUD leaves the map to it and keeps the bottom left free. Did you make that map bigger? Set `Config.mapSpace`, for example to `25` (percent of the screen width). For another map script, add its folder name to `Config.mapScripts`, or set `Config.minimap = 'other'`.
+Ryder's Map (`ryders_map`) is found by itself: Blaze HUD leaves the map to it and keeps the bottom left free. They also follow its size, so nothing gets covered when it grows in a vehicle. Want a fixed spot instead? Set `Config.mapSpace`, for example to `25` (percent of the screen width). For another map script, add its folder name to `Config.mapScripts`, or set `Config.minimap = 'other'`.
 
 ### Add your own script
 
