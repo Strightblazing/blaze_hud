@@ -245,6 +245,7 @@ for _, how in ipairs({ 'there', 'later', 'old config', 'blaze' }) do
     for _, f in ipairs({ 'state', 'map', 'menu' }) do o.load('client/' .. f .. '.lua') end
     local got o.nui.ready({}, function(d) got = d end) o.nui.map({ left = 0.016, bottom = 0.0575, wide = 0.139, high = 0.2 }, function() end)
     o.run(2000)
+    ok(got.space == 0, 'space for the map: auto') z.Config.mapSpace = 25 o.nui.ready({}, function(d) ok(d.space == 25, 'space for the map: 25') end)
     if how == 'blaze' then ok(last == true and touched > 0 and got.room == false, "'blaze' keeps our own map")
     elseif how ~= 'later' then ok(touched == 0 and last == false and got.room == true, "Ryder's Map has the map: " .. how)
     else

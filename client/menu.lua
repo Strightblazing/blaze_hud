@@ -25,7 +25,7 @@ RegisterNUICallback('ready', function(_, cb)
     if Config.minimap == 'other' or Config.minimap == 'off' then never[#never + 1] = 'map' end
     H.never = {}
     for _, k in ipairs(never) do H.never[k] = true end
-    cb({ never = never, room = not H.ownMap, currency = Config.currency, prefs = H.prefs, start = Config.start, most = Config.notify.most, colors = colors })
+    cb({ never = never, room = not H.ownMap, space = tonumber(Config.mapSpace) or 0, currency = Config.currency, prefs = H.prefs, start = Config.start, most = Config.notify.most, colors = colors })
     H.refresh()
 end)
 RegisterNUICallback('save', function(p, cb)
