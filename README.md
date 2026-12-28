@@ -56,7 +56,7 @@ Config.fuel = function(vehicle) return exports['my-fuel']:Read(vehicle) * 100 en
 
 If your code has a mistake, the rest of the HUD keeps working and the F8 console tells you what's wrong.
 
-**Postals** found by `'auto'`: jc-postal, nearest-postal, and any script that names its `postal_file` in its fxmanifest. No export? Point at the file: `{ resource = 'my-postal', file = 'postals.json' }`. Use the postals that belong to your map, or the numbers won't match what players see.
+**Postals** found by `'auto'`: jc-postal, nearest-postal, FST Enhanced Minimap V2 (the list picked in its `config.lua`), and any script that names its `postal_file` in its fxmanifest. No export? Point at the file: `{ resource = 'my-postal', file = 'postals.json' }`. Use the postals that belong to your map, or the numbers won't match what players see.
 
 **Seatbelts** found by `'auto'`: mst_seatbelt, qbx_seatbelt, qb-smallresources, scripts that set `LocalPlayer.state.seatbelt`, and scripts that send `seatbelt:client:ToggleSeatbelt`. If none of them is there, the warning stays away.
 

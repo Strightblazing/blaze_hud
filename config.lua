@@ -44,7 +44,7 @@ Config.notify = {
 --      Config.fuel = function(vehicle) return exports['my-fuel']:Read(vehicle) * 100 end -- 0 to 100
 -- ============================================================
 Config.framework = 'auto'   -- 'auto', 'qbx_core' or 'qb-core'
-Config.postal    = 'auto'   -- 'auto' (jc-postal, nearest-postal, and any script with a postal_file in its fxmanifest), the name of your script, { resource, export }, { resource, file } or 'off'
+Config.postal    = 'auto'   -- 'auto' (jc-postal, nearest-postal, FST Enhanced Minimap V2, and any script with a postal_file in its fxmanifest), the name of your script, { resource, export }, { resource, file } or 'off'
 Config.seatbelt  = 'auto'   -- 'auto' (mst_seatbelt, qbx_seatbelt, qb-smallresources, and scripts that set LocalPlayer.state.seatbelt), 'state', the name of your script, { resource, export } or 'off'
 Config.fuel      = 'auto'   -- 'auto' (blaze_fuel, ox_fuel, GTA's own), a script with a GetFuel export ('LegacyFuel', 'cdn-fuel', 'ps-fuel'...), { resource, export } or 'off'
 Config.inventory = 'auto'   -- 'auto', 'ox_inventory' or 'off' (ammo then comes from GTA itself)

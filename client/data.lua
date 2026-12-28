@@ -51,7 +51,7 @@ end
 local WEATHER = {}
 for name, label in pairs({ CLEAR = 'Clear', EXTRASUNNY = 'Sunny', CLOUDS = 'Cloudy', OVERCAST = 'Overcast', RAIN = 'Rain', CLEARING = 'Light rain', THUNDER = 'Thunder', SMOG = 'Smog', FOGGY = 'Fog', XMAS = 'Snow', SNOW = 'Snow', SNOWLIGHT = 'Light snow', BLIZZARD = 'Blizzard', NEUTRAL = 'Clear', HALLOWEEN = 'Spooky' }) do WEATHER[joaat(name) & 0xFFFFFFFF] = label end
 
-local POSTALS, postalFrom, postalWait = { 'jc-postal', 'jc-postals', 'nearest-postal' }, nil, 0
+local POSTALS, postalFrom, postalWait = { 'jc-postal', 'jc-postals', 'nearest-postal', 'fst_enhanced_minimap_v2' }, nil, 0
 local GETS = { 'getPostal', 'GetPostal', 'getNearestPostal' }
 local function clean(v)
     if type(v) == 'table' then v = v.code or v.postal end
@@ -60,9 +60,23 @@ end
 -- Most postal scripts keep their postals in a file, and name it in their fxmanifest (postal_file). So a script we never
 -- heard of works too: we read its file and look for the closest one ourselves.
 local files = {}
+-- FST Enhanced Minimap V2 comes with three lists, and its config.lua says which one the server uses
+local FST, fstFile = 'fst_enhanced_minimap_v2', nil
+local LISTS = { ocrp = 'data/postals_ocrp.lua', oulsen = 'data/postals_oulsen.lua', fourdigits = 'data/postals.lua' }
+local function fstList()
+    if not fstFile then
+        local set = (LoadResourceFile(FST, 'config.lua') or ''):match('postalCodes%s*=%s*(%b{})') or ''
+        fstFile = LISTS[set:match('dataset%s*=%s*["\'](%w+)') or ''] or LISTS.ocrp
+    end
+    return fstFile
+end
+AddEventHandler('onClientResourceStart', function(res) -- it may come back with another list
+    if res == FST then fstFile = nil end
+    for key in pairs(files) do if key:sub(1, #res + 1) == res .. '/' then files[key] = nil end end
+end)
 local function closest(res, file)
     if GetResourceState(res) ~= 'started' then return end
-    file = file or GetResourceMetadata(res, 'postal_file', 0)
+    file = file or res == FST and fstList() or GetResourceMetadata(res, 'postal_file', 0)
     if type(file) ~= 'string' or file == '' then return end
     local key = res .. '/' .. file
     if files[key] == nil then
@@ -71,6 +85,12 @@ local function closest(res, file)
         for _, p in ipairs(good and type(all) == 'table' and all or {}) do
             local x, y, code = tonumber(p.x), tonumber(p.y), clean(p.code)
             if x and y and code then list[#list + 1] = { x, y, code } end
+        end
+        if not list[1] and raw then -- or a Lua list, like FST Enhanced Minimap has: [001] = vec2(57.89, 7211.67)
+            for code, x, y in raw:gmatch('%[["\']?(%w+)["\']?%]%s*=%s*vec%w+%(%s*(-?[%d.]+)%s*,%s*(-?[%d.]+)') do
+                x, y = tonumber(x), tonumber(y)
+                if x and y then list[#list + 1] = { x, y, code } end
+            end
         end
         files[key] = list[1] and list or false
         if not list[1] then print(('^3[blaze_hud]^7 no postals in %s'):format(key)) end

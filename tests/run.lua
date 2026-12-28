@@ -37,7 +37,7 @@ local function world(side)
     env.print = function(...) w.said = table.concat({ ... }, ' ') end
     function w.load(f) local fn, err = loadfile(root .. '/' .. f, 't', env) assert(fn, err)() end
     function w.run(ms) local stop = w.clock + ms while w.clock < stop do for _, t in ipairs(w.threads) do if t.co and t.at <= w.clock then local good, res = coroutine.resume(t.co) if not good then fail = fail + 1 print('ERROR ' .. tostring(res)) t.co = nil elseif coroutine.status(t.co) == 'dead' then t.co = nil else t.at = w.clock + math.max(res or 0, 10) end end end w.clock = w.clock + 10 end end
-    w.load('config.lua')
+    w.load('config.lua') env.Config.postal = 'auto' -- whatever this server uses
     return w, env
 end
 
@@ -205,7 +205,14 @@ do
     c.files = { ['some-postals'] = { named = 'p.json', ['p.json'] = '\239\187\191LIST' }, broken = { named = 'x.json', ['x.json'] = 'BAD' }, plain = { ['data/a.json'] = 'LIST' } }
     c.res.broken = 'started' ok(post() == '', 'a broken file: nothing, no error') c.res['some-postals'] = 'started' ok(post() == '101', 'any script with a postal_file, the closest one')
     c.res['some-postals'] = 'stopped' ok(post() == '', 'gone when it stops') c.res.plain = 'started' e.Config.postal = { resource = 'plain', file = 'data/a.json' } ok(post() == '101', 'your own file')
-    c.res['some-postals'] = 'started' e.Config.postal = 'some-postals' ok(post() == '101', 'only the name of the script') e.Config.postal = 'auto' state.postal = 'S1' ok(post() == 'S1', 'a script that sets the state') state.postal = nil
+    c.res.fst, c.files.fst = 'started', { ['p.lua'] = 'return {\n [001] = vec2(900.5, 0.0),\n [007] = vec2(20.1, -5.0),\n}' } e.Config.postal = { resource = 'fst', file = 'p.lua' } ok(post() == '007', 'a Lua list, the zeros stay')
+    c.res['some-postals'] = 'started' e.Config.postal = 'some-postals' ok(post() == '101', 'only the name of the script') e.Config.postal = 'auto' c.res['some-postals'] = nil
+    local FST, set = 'fst_enhanced_minimap_v2', '-- pick one\n postalCodes = { enabled = true, dataset = \'%s\' },\n' c.res[FST] = 'started'
+    c.files[FST] = { ['data/postals.lua'] = '[1000] = vec2(1.0, 1.0)', ['data/postals_ocrp.lua'] = '[10] = vec2(1.0, 1.0)', ['data/postals_oulsen.lua'] = '[001] = vec2(1.0, 1.0)' }
+    for name, code in pairs({ ocrp = '10', oulsen = '001', fourdigits = '1000' }) do c.files[FST]['config.lua'] = set:format(name) e.TriggerEvent('onClientResourceStart', FST) ok(post() == code, 'FST: the list from its config, ' .. name) end
+    c.files[FST]['config.lua'] = nil e.TriggerEvent('onClientResourceStart', FST) ok(post() == '10', 'FST: a config we cannot read')
+    c.res[FST] = 'stopped' ok(post() == '', 'FST: gone when it stops') c.res[FST] = nil c.res['some-postals'] = 'started'
+    state.postal = 'S1' ok(post() == 'S1', 'a script that sets the state') state.postal = nil
     c.res['some-postals'], c.res['jc-postal'] = nil, 'started' ok(post() == '382', 'jc-postal again') e.json.decode = was c.veh = 0
 end
 
